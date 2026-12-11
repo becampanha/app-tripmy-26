@@ -7,6 +7,8 @@
 // via o endpoint de arquivo histórico — com `isHistoricalAverage: true` pra
 // o client sinalizar que é estimativa, não previsão real.
 
+import { getSql } from './_db.js';
+
 const HISTORY_YEARS = 5;
 const FORECAST_WINDOW_DAYS = 16;
 
@@ -56,18 +58,78 @@ function mostCommonCode(codes) {
   return Number(Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0]);
 }
 
-// Cotação USD->BRL (tela de Compras, resumo) — AwesomeAPI, gratuita e sem
-// chave. Mantida como ?action neste mesmo arquivo pra não passar do limite
-// de 12 Serverless Functions do plano Hobby (ver outras rotas com ?action).
-async function fetchExchangeRate(res) {
+// Cotação USD->BRL (tela de Compras, resumo). Mantida como ?action neste
+// mesmo arquivo pra não passar do limite de 12 Serverless Functions do plano
+// Hobby (ver outras rotas com ?action).
+//
+// A última cotação fica SALVA NO BANCO (tabela exchange_rates): enquanto tiver
+// menos de EXCHANGE_TTL_MS, é devolvida direto, sem chamar API externa. Passou
+// disso, tenta AwesomeAPI e, se falhar, uma segunda fonte (open.er-api.com).
+// Se tudo falhar, devolve a última cotação salva (mesmo velha, `stale: true`)
+// — o valor em real nunca some, só pode atrasar de um dia pro outro.
+const EXCHANGE_PAIR = 'USD-BRL';
+const EXCHANGE_TTL_MS = 6 * 60 * 60 * 1000;
+const EXCHANGE_FETCH_TIMEOUT_MS = 6000;
+
+async function fetchJson(url) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(EXCHANGE_FETCH_TIMEOUT_MS) });
+  if (!r.ok) throw new Error(`${new URL(url).host} respondeu ${r.status}`);
+  return r.json();
+}
+
+async function fetchLiveRate() {
   try {
-    const apiRes = await fetch('https://economia.awesomeapi.com.br/json/last/USD-BRL');
-    if (!apiRes.ok) throw new Error(`AwesomeAPI respondeu ${apiRes.status}`);
-    const data = await apiRes.json();
+    const data = await fetchJson('https://economia.awesomeapi.com.br/json/last/USD-BRL');
     const rate = Number(data?.USDBRL?.bid);
-    if (!rate) throw new Error('Resposta sem cotação válida');
-    return res.status(200).json({ rate });
+    if (rate > 0) return rate;
+  } catch {
+    // cai pra segunda fonte
+  }
+  const data = await fetchJson('https://open.er-api.com/v6/latest/USD');
+  const rate = Number(data?.rates?.BRL);
+  if (!(rate > 0)) throw new Error('Resposta sem cotação válida');
+  return rate;
+}
+
+async function readStoredRate(sql) {
+  try {
+    await sql`CREATE TABLE IF NOT EXISTS exchange_rates (
+      pair TEXT PRIMARY KEY,
+      rate NUMERIC NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )`;
+    const rows = await sql`SELECT rate, updated_at FROM exchange_rates WHERE pair = ${EXCHANGE_PAIR}`;
+    if (!rows[0]) return null;
+    return { rate: Number(rows[0].rate), updatedAt: new Date(rows[0].updated_at).getTime() };
+  } catch {
+    return null; // banco indisponível — segue só com a API externa
+  }
+}
+
+async function fetchExchangeRate(res) {
+  const sql = getSql();
+  const stored = await readStoredRate(sql);
+
+  if (stored && Date.now() - stored.updatedAt < EXCHANGE_TTL_MS) {
+    res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
+    return res.status(200).json({ rate: stored.rate, cached: true, updatedAt: stored.updatedAt });
+  }
+
+  try {
+    const rate = await fetchLiveRate();
+    const updatedAt = Date.now();
+    try {
+      await sql`INSERT INTO exchange_rates (pair, rate, updated_at) VALUES (${EXCHANGE_PAIR}, ${rate}, now())
+        ON CONFLICT (pair) DO UPDATE SET rate = EXCLUDED.rate, updated_at = now()`;
+    } catch {
+      // não conseguiu salvar — devolve a cotação mesmo assim
+    }
+    res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
+    return res.status(200).json({ rate, cached: false, updatedAt });
   } catch (err) {
+    if (stored) {
+      return res.status(200).json({ rate: stored.rate, cached: true, stale: true, updatedAt: stored.updatedAt });
+    }
     return res.status(502).json({ error: 'Não foi possível obter a cotação', details: err.message });
   }
 }

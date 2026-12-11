@@ -18,7 +18,7 @@ import { getCachedShoppingItems, setCachedShoppingItems } from '../hooks/useShop
 import { showToast, showErrorToast } from '../hooks/useToast.js';
 import { fetchShoppingItems, createShoppingItem, updateShoppingItem, deleteShoppingItem, toggleShoppingItemPurchased, uploadPlacePhoto } from '../api/itineraryApi.js';
 import { TRAVELERS } from '../data/travelers.js';
-import { SHOPPING_CATEGORIES, SHOPPING_CATEGORY_ICON } from '../data/shoppingCategories.js';
+import { SHOPPING_CATEGORIES, SHOPPING_CATEGORY_ICON, shoppingItemQuantity, shoppingItemTotal } from '../data/shoppingCategories.js';
 import { FixedHeader, FieldLabel, HScrollTabs, Select, Skeleton, Confetti, color, radius, spacing, type } from '../design-system/index.js';
 import { STAGGER_CONTAINER, STAGGER_ITEM } from '../design-system/motionPresets.js';
 import { useStaggerKey } from '../hooks/useActiveScreen.js';
@@ -171,8 +171,13 @@ function ShoppingItemCard({ item, onClick, onTogglePurchased }) {
       </div>
 
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ color: color.dark, fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textDecoration: item.purchased ? 'line-through' : 'none' }}>
-          {item.name}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+          <div style={{ flex: 'none', padding: '1px 6px', borderRadius: radius.pill, background: color.surfaceMuted, color: color.dark, fontSize: 11.5, fontWeight: 800 }}>
+            {shoppingItemQuantity(item)}x
+          </div>
+          <div style={{ color: color.dark, fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textDecoration: item.purchased ? 'line-through' : 'none' }}>
+            {item.name}
+          </div>
         </div>
         {item.brand && (
           <div style={{ color: color.muted, fontSize: 12, fontWeight: 600, marginTop: 1 }}>{item.brand}</div>
@@ -195,8 +200,15 @@ function ShoppingItemCard({ item, onClick, onTogglePurchased }) {
 
       <div style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 10 }}>
         {item.price != null && (
-          <div style={{ color: color.dark, fontSize: 14, fontWeight: 800 }}>
-            US$ {formatUSD(item.price)}
+          <div style={{ textAlign: 'right' }}>
+            <div style={{ color: color.dark, fontSize: 14, fontWeight: 800 }}>
+              US$ {formatUSD(shoppingItemTotal(item))}
+            </div>
+            {shoppingItemQuantity(item) > 1 && (
+              <div style={{ color: color.muted, fontSize: 11, fontWeight: 600, marginTop: 1 }}>
+                US$ {formatUSD(item.price)} cada
+              </div>
+            )}
           </div>
         )}
         <div
@@ -286,18 +298,18 @@ function ShoppingSummary({ items, onSelectCategory }) {
       category: c,
       stats: {
         totalCount: inCategory.length,
-        totalValue: inCategory.reduce((sum, i) => sum + (i.price || 0), 0),
+        totalValue: inCategory.reduce((sum, i) => sum + shoppingItemTotal(i), 0),
         purchasedCount: purchased.length,
-        purchasedValue: purchased.reduce((sum, i) => sum + (i.price || 0), 0),
+        purchasedValue: purchased.reduce((sum, i) => sum + shoppingItemTotal(i), 0),
       },
     };
   });
 
   const grandTotal = {
     totalCount: items.length,
-    totalValue: items.reduce((sum, i) => sum + (i.price || 0), 0),
+    totalValue: items.reduce((sum, i) => sum + shoppingItemTotal(i), 0),
     purchasedCount: items.filter((i) => i.purchased).length,
-    purchasedValue: items.filter((i) => i.purchased).reduce((sum, i) => sum + (i.price || 0), 0),
+    purchasedValue: items.filter((i) => i.purchased).reduce((sum, i) => sum + shoppingItemTotal(i), 0),
   };
 
   return (
@@ -416,7 +428,7 @@ export default function ShoppingScreen() {
     [items, category, isSummary]
   );
   const totalInCategory = useMemo(
-    () => itemsInCategory.reduce((sum, i) => sum + (i.price || 0), 0),
+    () => itemsInCategory.reduce((sum, i) => sum + shoppingItemTotal(i), 0),
     [itemsInCategory]
   );
 

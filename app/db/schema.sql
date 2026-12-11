@@ -148,6 +148,7 @@ CREATE TABLE IF NOT EXISTS shopping_items (
   brand TEXT,
   link TEXT,
   price REAL,
+  quantity INTEGER NOT NULL DEFAULT 1,
   notes TEXT,
   photo TEXT,
   link_image TEXT,
@@ -168,4 +169,13 @@ CREATE TABLE IF NOT EXISTS push_subscriptions (
   p256dh TEXT NOT NULL,
   auth TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Última cotação conhecida (ex: 'USD-BRL'), salva pelo servidor pra tela de
+-- Compras nunca ficar sem valor em real se a API de câmbio falhar. A própria
+-- api/weather.js cria a tabela se não existir; fica aqui só como documentação.
+CREATE TABLE IF NOT EXISTS exchange_rates (
+  pair TEXT PRIMARY KEY,
+  rate NUMERIC NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );

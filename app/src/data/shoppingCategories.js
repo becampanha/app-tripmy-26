@@ -26,3 +26,15 @@ export const SHOPPING_CATEGORY_ICON = {
   'Casa': Home2Icon,
   'Outros': Widget2Icon,
 };
+
+// Quantidade de unidades de um item (1 quando ainda não existir — itens
+// criados antes da coluna `quantity`, inclusive os guardados em cache local).
+export function shoppingItemQuantity(item) {
+  return item.quantity > 0 ? item.quantity : 1;
+}
+
+// Valor total de um item: `price` é o valor UNITÁRIO, então multiplica pela
+// quantidade. Item sem preço conta 0 nos totais.
+export function shoppingItemTotal(item) {
+  return (item.price || 0) * shoppingItemQuantity(item);
+}

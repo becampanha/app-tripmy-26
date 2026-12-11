@@ -1,4 +1,5 @@
 import { getSql } from '../_db.js';
+import { handleChat } from '../_chat.js';
 
 function mapPlace(row) {
   if (!row.place_id) return null;
@@ -39,7 +40,13 @@ function mapAttraction(row) {
   };
 }
 
+// POST /api/itinerary?action=chat — assistente de IA (ver api/_chat.js). Fica
+// aqui só pra não criar uma 13ª function (limite de 12 do plano Hobby).
 export default async function handler(req, res) {
+  if (req.query.action === 'chat') {
+    return handleChat(req, res);
+  }
+
   const sql = getSql();
 
   if (req.method === 'GET') {

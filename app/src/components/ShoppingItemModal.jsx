@@ -4,8 +4,8 @@ import { CloseIcon } from '@solar-icons/react/linear/close';
 import { CameraMinimalisticIcon } from '@solar-icons/react/linear/camera-minimalistic';
 import { useHidesTabBar } from '../hooks/useEditingState.js';
 import { fetchLinkImage } from '../api/itineraryApi.js';
-import { SHOPPING_CATEGORIES } from '../data/shoppingCategories.js';
-import { FieldLabel, Select, Toggle, color, inputStyle, radius } from '../design-system/index.js';
+import { SHOPPING_CATEGORIES, shoppingItemQuantity } from '../data/shoppingCategories.js';
+import { FieldLabel, QuantityStepper, Select, Toggle, color, inputStyle, radius } from '../design-system/index.js';
 
 const LINK_DEBOUNCE_MS = 700;
 
@@ -19,6 +19,7 @@ export default function ShoppingItemModal({ initialValues, initialCategory, onSu
   const [brand, setBrand] = useState(initialValues?.brand || '');
   const [link, setLink] = useState(initialValues?.link || '');
   const [price, setPrice] = useState(initialValues?.price ?? '');
+  const [quantity, setQuantity] = useState(initialValues ? shoppingItemQuantity(initialValues) : 1);
   const [notes, setNotes] = useState(initialValues?.notes || '');
   const [photoFile, setPhotoFile] = useState(null);
   const [photoPreview, setPhotoPreview] = useState(initialValues?.photo || null);
@@ -89,6 +90,7 @@ export default function ShoppingItemModal({ initialValues, initialCategory, onSu
         brand: brand.trim() || null,
         link: link.trim() || null,
         price: price === '' ? null : Number(price),
+        quantity,
         notes: notes.trim() || null,
         photoFile,
         linkImage,
@@ -196,7 +198,7 @@ export default function ShoppingItemModal({ initialValues, initialCategory, onSu
 
         <div style={{ marginTop: 14, display: 'flex', gap: 10 }}>
           <div style={{ flex: 1 }}>
-            <FieldLabel>Valor (US$, opcional)</FieldLabel>
+            <FieldLabel>Valor unitário (US$)</FieldLabel>
             <input
               value={price}
               onChange={(e) => setPrice(e.target.value)}
@@ -213,6 +215,18 @@ export default function ShoppingItemModal({ initialValues, initialCategory, onSu
               placeholder="https://..."
               style={{ ...inputStyle, marginTop: 5 }}
             />
+          </div>
+        </div>
+
+        <div style={{ marginTop: 14 }}>
+          <FieldLabel>Quantidade</FieldLabel>
+          <div style={{ marginTop: 5, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+            <QuantityStepper value={quantity} onChange={setQuantity} />
+            {quantity > 1 && price !== '' && Number(price) > 0 && (
+              <div style={{ color: color.muted, fontSize: 12.5, fontWeight: 700 }}>
+                Total: US$ {(Number(price) * quantity).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </div>
+            )}
           </div>
         </div>
 

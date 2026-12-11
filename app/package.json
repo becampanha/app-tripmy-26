@@ -10,9 +10,12 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@ai-sdk/react": "^4.0.200",
     "@neondatabase/serverless": "^1.1.0",
+    "@openrouter/ai-sdk-provider": "^3.1.0",
     "@solar-icons/react": "^2.3.0",
     "@vercel/blob": "^2.8.0",
+    "ai": "^7.1.4",
     "embla-carousel-react": "^8.6.0",
     "leaflet": "^1.9.4",
     "leaflet-polylinedecorator": "^1.6.0",

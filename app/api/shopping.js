@@ -7,6 +7,13 @@ import { getSql } from './_db.js';
 // aparecer em nenhum card de categoria).
 const VALID_CATEGORIES = ['Vestuário', 'Calçados', 'Eletrônicos', 'Brinquedos', 'Beleza', 'Casa', 'Outros'];
 
+// Quantidade de unidades do item (1 a 99); `price` é o valor unitário.
+function parseQuantity(value) {
+  const n = Math.floor(Number(value));
+  if (!Number.isFinite(n)) return 1;
+  return Math.min(99, Math.max(1, n));
+}
+
 // GET    /api/shopping?traveler=... — lista os itens de um viajante
 // GET    /api/shopping?action=fetchLinkImage&url=... — extrai a og:image da
 //        página de um link, pra pré-visualizar no cadastro/edição de item
@@ -93,6 +100,7 @@ export default async function handler(req, res) {
       brand: r.brand,
       link: r.link,
       price: r.price,
+      quantity: r.quantity,
       notes: r.notes,
       photo: r.photo,
       linkImage: r.link_image,
@@ -105,7 +113,7 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'POST') {
-    const { traveler, category, name, brand, link, price, notes, photo, linkImage, useLinkImage } = req.body || {};
+    const { traveler, category, name, brand, link, price, quantity, notes, photo, linkImage, useLinkImage } = req.body || {};
     if (!traveler || !category || !name) {
       return res.status(400).json({ error: 'Campos "traveler", "category" e "name" são obrigatórios' });
     }
@@ -114,10 +122,10 @@ export default async function handler(req, res) {
     }
 
     const rows = await sql.query(
-      `INSERT INTO shopping_items (traveler, category, name, brand, link, price, notes, photo, link_image, use_link_image)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      `INSERT INTO shopping_items (traveler, category, name, brand, link, price, quantity, notes, photo, link_image, use_link_image)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
        RETURNING *`,
-      [traveler, category, name, brand || null, link || null, price ?? null, notes || null, photo || null, linkImage || null, Boolean(useLinkImage)]
+      [traveler, category, name, brand || null, link || null, price ?? null, parseQuantity(quantity), notes || null, photo || null, linkImage || null, Boolean(useLinkImage)]
     );
 
     const r = rows[0];
@@ -129,6 +137,7 @@ export default async function handler(req, res) {
       brand: r.brand,
       link: r.link,
       price: r.price,
+      quantity: r.quantity,
       notes: r.notes,
       photo: r.photo,
       linkImage: r.link_image,
@@ -150,7 +159,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true });
     }
 
-    const { category, name, brand, link, price, notes, photo, linkImage, useLinkImage } = req.body || {};
+    const { category, name, brand, link, price, quantity, notes, photo, linkImage, useLinkImage } = req.body || {};
     if (!category || !name) {
       return res.status(400).json({ error: 'Campos "category" e "name" são obrigatórios' });
     }
@@ -159,8 +168,8 @@ export default async function handler(req, res) {
     }
 
     await sql.query(
-      'UPDATE shopping_items SET category = $1, name = $2, brand = $3, link = $4, price = $5, notes = $6, photo = $7, link_image = $8, use_link_image = $9 WHERE id = $10',
-      [category, name, brand || null, link || null, price ?? null, notes || null, photo || null, linkImage || null, Boolean(useLinkImage), id]
+      'UPDATE shopping_items SET category = $1, name = $2, brand = $3, link = $4, price = $5, quantity = $6, notes = $7, photo = $8, link_image = $9, use_link_image = $10 WHERE id = $11',
+      [category, name, brand || null, link || null, price ?? null, parseQuantity(quantity), notes || null, photo || null, linkImage || null, Boolean(useLinkImage), id]
     );
     return res.status(200).json({ ok: true });
   }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { HashRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion, usePresence } from 'motion/react';
 import ScheduleScreen from './components/ScheduleScreen.jsx';
@@ -10,6 +10,8 @@ import AttractionDetailScreen from './components/AttractionDetailScreen.jsx';
 import AttractionsItineraryScreen from './components/AttractionsItineraryScreen.jsx';
 import RecommendationsScreen from './components/RecommendationsScreen.jsx';
 import ShoppingScreen from './components/ShoppingScreen.jsx';
+// Carregada sob demanda: puxa o AI SDK (pesado), que só importa a quem abre o chat.
+const ChatScreen = lazy(() => import('./components/ChatScreen.jsx'));
 import MoreScreen from './components/MoreScreen.jsx';
 import ConfigScreen from './components/ConfigScreen.jsx';
 import PlaceAreasConfigScreen from './components/PlaceAreasConfigScreen.jsx';
@@ -80,6 +82,7 @@ function depthOf(pathname) {
     pathname.startsWith('/lugares/') ||
     pathname.startsWith('/atracoes/') ||
     pathname === '/roteiro/dias' ||
+    pathname === '/chat' ||
     pathname === '/mais'
   ) ? 1 : 0;
 }
@@ -103,7 +106,7 @@ const variants = {
 // um lugar específico em Lugares, uma atração específica em Atrações) —
 // essas usam seu próprio efeito, ver usesListDetailTransition abaixo.
 function usesWipeTransition(pathname) {
-  return pathname === '/mais' || pathname === '/roteiro/dias' || pathname === '/atracoes/roteiro';
+  return pathname === '/mais' || pathname === '/roteiro/dias' || pathname === '/atracoes/roteiro' || pathname === '/chat';
 }
 
 const WIPE_TRANSITION = { type: 'tween', ease: [0.32, 0.72, 0, 1], duration: 0.36 };
@@ -133,9 +136,11 @@ const recededVariants = {
 // variants/direction correta.
 function ScreenRoutes({ location }) {
   return (
+    <Suspense fallback={null}>
     <Routes location={location}>
       <Route path="/" element={<ScheduleScreen />} />
       <Route path="/roteiro/dias" element={<AllDaysScreen />} />
+      <Route path="/chat" element={<ChatScreen />} />
       <Route path="/recomendacoes" element={<RecommendationsScreen />} />
       <Route path="/lugares" element={<PlacesScreen />} />
       <Route path="/lugares/novo" element={<PlaceDetailScreen />} />
@@ -151,6 +156,7 @@ function ScreenRoutes({ location }) {
           só acessível digitando /design-system na URL. */}
       <Route path="/design-system" element={<DesignSystemScreen />} />
     </Routes>
+    </Suspense>
   );
 }
 

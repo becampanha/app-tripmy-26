@@ -9,6 +9,7 @@ export { default as Skeleton } from './Skeleton.jsx';
 export { default as SectionHeader } from './SectionHeader.jsx';
 export { default as InfoRow } from './InfoRow.jsx';
 export { default as Toggle } from './Toggle.jsx';
+export { default as QuantityStepper } from './QuantityStepper.jsx';
 export { default as CtaButton } from './CtaButton.jsx';
 export { default as NavBar, NavBarChrome, navControlStyle, navControlTextColor } from './NavBar.jsx';
 export { default as Checkbox } from './Checkbox.jsx';

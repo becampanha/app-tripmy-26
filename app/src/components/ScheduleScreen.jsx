@@ -13,6 +13,7 @@ import AttractionSelectorModal from './AttractionSelectorModal.jsx';
 import MoveToDayModal from './MoveToDayModal.jsx';
 import DayMap from './DayMap.jsx';
 import EditActionBar from './EditActionBar.jsx';
+import ChatFab from './ChatFab.jsx';
 import { HamburgerMenuButton } from './HamburgerMenuButton.jsx';
 import { resolveParkName } from '../data/parkIcons.js';
 import { useItinerary } from '../hooks/useItinerary.js';
@@ -804,6 +805,12 @@ export default function ScheduleScreen() {
       <AnimatePresence>
         {editing && !selectorFor && !attractionSelectorFor && !movingActivity && (
           <EditActionBar key="edit-action-bar" onCancel={handleCancel} onSave={handleSave} saving={saving} />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {!editing && !mapOpen && (
+          <ChatFab key="chat-fab" onClick={() => navigate('/chat')} />
         )}
       </AnimatePresence>
 

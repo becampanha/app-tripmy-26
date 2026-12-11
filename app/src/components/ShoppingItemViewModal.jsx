@@ -2,7 +2,7 @@ import { motion } from 'motion/react';
 import { PenIcon } from '@solar-icons/react/linear/pen';
 import { CloseIcon } from '@solar-icons/react/linear/close';
 import { LinkMinimalisticIcon } from '@solar-icons/react/linear/link-minimalistic';
-import { SHOPPING_CATEGORY_ICON } from '../data/shoppingCategories.js';
+import { SHOPPING_CATEGORY_ICON, shoppingItemQuantity, shoppingItemTotal } from '../data/shoppingCategories.js';
 import { IconButton, Toggle, color, radius, spacing } from '../design-system/index.js';
 
 function formatUSD(value) {
@@ -107,12 +107,19 @@ export default function ShoppingItemViewModal({ item, onEdit, onClose, onToggleP
               textDecoration: item.purchased ? 'line-through' : 'none',
             }}
           >
-            {item.name}
+            {shoppingItemQuantity(item)}x {item.name}
           </div>
 
           {item.price != null && (
-            <div style={{ color: color.dark, fontSize: 17, fontWeight: 800, marginTop: 4 }}>
-              US$ {formatUSD(item.price)}
+            <div style={{ marginTop: 4 }}>
+              <div style={{ color: color.dark, fontSize: 17, fontWeight: 800 }}>
+                US$ {formatUSD(shoppingItemTotal(item))}
+              </div>
+              {shoppingItemQuantity(item) > 1 && (
+                <div style={{ color: color.muted, fontSize: 12.5, fontWeight: 600, marginTop: 1 }}>
+                  {shoppingItemQuantity(item)} unidades · US$ {formatUSD(item.price)} cada
+                </div>
+              )}
             </div>
           )}
 

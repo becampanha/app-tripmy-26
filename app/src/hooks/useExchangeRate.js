@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 
 // Cotação USD->BRL pra tela de Compras (resumo): busca em tempo real, com
-// cache TTL curto (1h, câmbio muda mais rápido que clima) e fallback pra
+// cache de 6h (o servidor também guarda a última cotação no banco) e fallback pra
 // última cotação conhecida quando offline ou a API falha — nunca deixa o
 // valor em real sumir da tela, só fica potencialmente desatualizado.
 const CACHE_KEY = 'exchangeRate:USD-BRL';
-const CACHE_TTL_MS = 60 * 60 * 1000;
+const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 
 function cacheGet() {
   try {

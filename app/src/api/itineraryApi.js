@@ -211,6 +211,34 @@ export function fetchShoppingItems(traveler) {
   return request(`/api/shopping?traveler=${encodeURIComponent(traveler)}`);
 }
 
+// Mensagens já enviadas ao assistente hoje (por todos) e o teto diário.
+export function fetchChatUsage() {
+  return request('/api/itinerary?action=chatUsage');
+}
+
+// Respostas do assistente que ficaram guardadas no servidor enquanto o app
+// estava fora de vista (a chamada já as apaga lá). Ver hooks/chatStore.js.
+export function fetchChatReplies(deviceId) {
+  return request(`/api/itinerary?action=chatReplies&deviceId=${encodeURIComponent(deviceId)}`);
+}
+
+// Avisa o servidor se a tela do chat está aberta e visível neste aparelho —
+// ele decide, ao terminar a resposta, se precisa mandar um push.
+export function sendChatPresence(deviceId, chatOpen) {
+  return request('/api/itinerary?action=chatPresence', {
+    method: 'POST',
+    body: JSON.stringify({ deviceId, chatOpen }),
+  });
+}
+
+// Confirma ('confirm') ou descarta ('cancel') uma ação proposta pelo assistente.
+export function confirmChatActionRequest(deviceId, actionId, decision) {
+  return request('/api/itinerary?action=chatConfirm', {
+    method: 'POST',
+    body: JSON.stringify({ deviceId, actionId, decision }),
+  });
+}
+
 export function fetchLinkImage(url) {
   return request(`/api/shopping?action=fetchLinkImage&url=${encodeURIComponent(url)}`);
 }

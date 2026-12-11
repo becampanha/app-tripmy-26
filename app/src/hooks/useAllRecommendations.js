@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { fetchAllRecommendations } from '../api/itineraryApi.js';
 import { readCache, writeCache } from './persistentCache.js';
+import { useOnDataChanged } from './dataChanged.js';
 
 // Todas as recomendações do app, de todos os lugares, mais recentes primeiro —
 // mesmo padrão stale-while-revalidate dos outros hooks: mostra o cache na
@@ -24,6 +25,16 @@ export function useAllRecommendations() {
       cancelled = true;
     };
   }, []);
+
+  // O assistente de IA publicou uma dica: busca de novo em segundo plano.
+  useOnDataChanged('tips', () => {
+    fetchAllRecommendations()
+      .then((data) => {
+        setRecommendations(data);
+        writeCache('recommendations:all', data);
+      })
+      .catch(() => {});
+  });
 
   const addRecommendation = (created) => {
     setRecommendations((prev) => {

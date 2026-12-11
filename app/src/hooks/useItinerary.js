@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { readCache, writeCache } from './persistentCache.js';
+import { useOnDataChanged } from './dataChanged.js';
 
 // Primeiro tenta o localStorage (sobrevive a fechar o app/aba e reabrir dias
 // depois — abre instantâneo mesmo numa sessão nova), com um espelho em
@@ -37,6 +38,10 @@ export function useItinerary() {
   useEffect(() => {
     reload(cachedDays !== null);
   }, [reload]);
+
+  // O assistente de IA aplicou uma mudança no roteiro: recarrega em segundo plano.
+  const reloadSilently = useCallback(() => reload(true), [reload]);
+  useOnDataChanged('itinerary', reloadSilently);
 
   return { days, loading, error, reload };
 }

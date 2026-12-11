@@ -810,7 +810,7 @@ export default function ScheduleScreen() {
 
       <AnimatePresence>
         {!editing && !mapOpen && (
-          <ChatFab key="chat-fab" onClick={() => navigate('/chat')} />
+          <ChatFab key="chat-fab" scrollY={scrollY} onClick={() => navigate('/chat')} />
         )}
       </AnimatePresence>
 

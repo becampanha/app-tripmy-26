@@ -40,3 +40,27 @@ export async function sendPushToAll(payload) {
     })
   );
 }
+
+// Envia uma notificação só para UMA inscrição (a do aparelho que fez a
+// pergunta ao assistente — ver api/_chat.js). Só envia se o endpoint já estiver
+// salvo em push_subscriptions: nunca dispara pra um endereço arbitrário vindo
+// do navegador. Inscrição recusada de vez (404/410) é removida.
+export async function sendPushToEndpoint(endpoint, payload) {
+  ensureConfigured();
+  const sql = getSql();
+  const rows = await sql.query('SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE endpoint = $1', [endpoint]);
+  const sub = rows[0];
+  if (!sub) return false;
+  try {
+    await webpush.sendNotification(
+      { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+      JSON.stringify(payload)
+    );
+    return true;
+  } catch (err) {
+    if (err.statusCode === 404 || err.statusCode === 410) {
+      await sql.query('DELETE FROM push_subscriptions WHERE endpoint = $1', [sub.endpoint]);
+    }
+    return false;
+  }
+}

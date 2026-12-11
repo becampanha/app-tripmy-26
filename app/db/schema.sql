@@ -179,3 +179,35 @@ CREATE TABLE IF NOT EXISTS exchange_rates (
   rate NUMERIC NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Assistente de IA: respostas guardadas quando o app estava fora de vista
+-- (entregues e apagadas na volta, ver handleChatReplies em api/_chat.js) e a
+-- "presença" do aparelho (chat aberto/visível). As tabelas, junto com
+-- chat_usage, são criadas sob demanda pela própria api/_chat.js; ficam aqui
+-- só como documentação.
+CREATE TABLE IF NOT EXISTS chat_replies (
+  message_id TEXT PRIMARY KEY,
+  device_id TEXT NOT NULL,
+  text TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS chat_presence (
+  device_id TEXT PRIMARY KEY,
+  chat_open BOOLEAN NOT NULL DEFAULT false,
+  seen_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Assistente de IA: propostas de ação (criar/editar/mover/apagar) que ficam
+-- pendentes até o usuário tocar em "Confirmar" no app (ver api/_chatTools.js).
+-- Também criada sob demanda; aqui só como documentação.
+CREATE TABLE IF NOT EXISTS chat_actions (
+  id TEXT PRIMARY KEY,
+  device_id TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  payload JSONB NOT NULL,
+  title TEXT NOT NULL,
+  lines JSONB NOT NULL DEFAULT '[]'::jsonb,
+  status TEXT NOT NULL DEFAULT 'pending',  -- pending | running | done | cancelled | failed
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

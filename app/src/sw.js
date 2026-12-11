@@ -63,6 +63,8 @@ self.addEventListener('push', (event) => {
       body: payload.body,
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',
+      // Mesma tag substitui a notificação anterior (ex: respostas seguidas do assistente).
+      ...(payload.tag ? { tag: payload.tag } : {}),
       data: { url: payload.url || '/' },
     })
   );

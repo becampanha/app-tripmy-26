@@ -1,5 +1,6 @@
 import { getSql } from '../_db.js';
-import { handleChat } from '../_chat.js';
+import { handleChat, handleChatPresence, handleChatReplies, handleChatUsage, invalidateChatContext } from '../_chat.js';
+import { handleChatConfirm } from '../_chatTools.js';
 
 function mapPlace(row) {
   if (!row.place_id) return null;
@@ -45,6 +46,24 @@ function mapAttraction(row) {
 export default async function handler(req, res) {
   if (req.query.action === 'chat') {
     return handleChat(req, res);
+  }
+  if (req.query.action === 'chatUsage') {
+    return handleChatUsage(req, res);
+  }
+  if (req.query.action === 'chatReplies') {
+    return handleChatReplies(req, res);
+  }
+  if (req.query.action === 'chatConfirm') {
+    // O que o assistente aplicou muda o roteiro: o contexto guardado em cache
+    // pra próxima pergunta precisa ser refeito.
+    try {
+      return await handleChatConfirm(req, res);
+    } finally {
+      invalidateChatContext();
+    }
+  }
+  if (req.query.action === 'chatPresence') {
+    return handleChatPresence(req, res);
   }
 
   const sql = getSql();

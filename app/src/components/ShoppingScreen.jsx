@@ -8,6 +8,7 @@ import { Chart2Icon } from '@solar-icons/react/bold/chart-2';
 import { BillCheckIcon } from '@solar-icons/react/bold/bill-check';
 import { ClipboardListIcon } from '@solar-icons/react/bold/clipboard-list';
 import { useScrollY } from '../hooks/useScrollY.js';
+import { useOnDataChanged } from '../hooks/dataChanged.js';
 import { useElementHeight } from '../hooks/useElementHeight.js';
 import { useExchangeRate } from '../hooks/useExchangeRate.js';
 import { HamburgerMenuButton } from './HamburgerMenuButton.jsx';
@@ -392,6 +393,18 @@ export default function ShoppingScreen() {
   const [editingItem, setEditingItem] = useState(null); // item sendo editado, ou 'new' pra criar
   const [viewingItem, setViewingItem] = useState(null); // item aberto em modo visualização (antes de editar, ver ShoppingItemViewModal)
   const [saving, setSaving] = useState(false);
+
+  // O assistente de IA mexeu na lista de compras: recarrega em segundo plano
+  // (sem trocar a aba aberta nem voltar pro Resumo).
+  useOnDataChanged('shopping', () => {
+    if (!identity) return;
+    fetchShoppingItems(identity)
+      .then((data) => {
+        setItems(data);
+        setCachedShoppingItems(identity, data);
+      })
+      .catch(() => {});
+  });
 
   useEffect(() => {
     if (!identity) return;

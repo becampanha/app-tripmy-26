@@ -6,6 +6,7 @@ import { PlayCircleIcon } from '@solar-icons/react/bold/play-circle';
 import { BellIcon } from '@solar-icons/react/bold/bell';
 import { InfoCircleIcon } from '@solar-icons/react/bold/info-circle';
 import { SettingsIcon } from '@solar-icons/react/bold/settings';
+import { RulerIcon } from '@solar-icons/react/bold/ruler';
 import { CloseIcon } from '@solar-icons/react/linear/close';
 import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right';
 import { useScrollY } from '../hooks/useScrollY.js';
@@ -250,6 +251,42 @@ export default function MoreScreen() {
             <Toggle checked={pushEnabled && !pushBlocked} onChange={handleTogglePush} />
           </motion.div>
         )}
+
+        <motion.div
+          variants={STAGGER_ITEM}
+          onClick={() => navigate('/medidas')}
+          style={{
+            marginTop: spacing.gapLg,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            padding: spacing.cardPadding,
+            background: color.bg,
+            border: `1px solid ${color.border}`,
+            borderRadius: 18,
+            cursor: 'pointer',
+          }}
+        >
+          <div
+            style={{
+              flex: 'none',
+              width: 32,
+              height: 32,
+              borderRadius: 10,
+              background: color.surfaceMuted,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <RulerIcon size={16} color={color.dark} />
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ color: color.dark, fontSize: 14.5, fontWeight: 700 }}>Medidas</div>
+            <div style={{ color: color.muted, fontSize: 12, fontWeight: 600, marginTop: 1 }}>Roupas, calçados e corpo, no Brasil e nos EUA</div>
+          </div>
+          <AltArrowRightIcon size={16} color={color.muted} />
+        </motion.div>
 
         <motion.div
           variants={STAGGER_ITEM}

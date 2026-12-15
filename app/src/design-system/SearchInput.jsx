@@ -4,7 +4,7 @@ import { color, radius, spacing, type } from './tokens.js';
 
 // Campo de busca com lupa e botão de limpar — usado em Atrações, Lugares e
 // no modal de seleção de lugar.
-export default function SearchInput({ value, onChange, placeholder = 'Buscar', style }) {
+export default function SearchInput({ value, onChange, placeholder = 'Buscar', style, inputRef }) {
   return (
     <div
       style={{
@@ -21,6 +21,7 @@ export default function SearchInput({ value, onChange, placeholder = 'Buscar', s
     >
       <MagnifierIcon size={14} color={color.faintIcon} style={{ flex: 'none' }} />
       <input
+        ref={inputRef}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}

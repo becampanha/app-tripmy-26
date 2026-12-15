@@ -16,6 +16,7 @@ import { usePlacesInItinerary } from '../hooks/usePlacesInItinerary.js';
 import { getPlacesScreenState, savePlacesScreenState, getCachedPlaces, setCachedPlaces } from '../hooks/usePlacesScreenState.js';
 import { useScrollY } from '../hooks/useScrollY.js';
 import { useElementHeight } from '../hooks/useElementHeight.js';
+import { MagnifierIcon } from '@solar-icons/react/linear/magnifier';
 import { usePullDownSearch } from '../hooks/usePullDownSearch.js';
 import { HamburgerMenuButton } from './HamburgerMenuButton.jsx';
 import { FixedHeader, HScrollTabs, RevealableSearch, SectionHeader, Skeleton, FilterMenu, color, radius, space, spacing } from '../design-system/index.js';
@@ -57,7 +58,16 @@ export default function PlacesScreen() {
   const { scrollY } = useScrollY(rootRef);
   const { ref: headerRef, height: headerHeight } = useElementHeight();
   const staggerKey = useStaggerKey();
-  const { progress: searchProgress } = usePullDownSearch(rootRef);
+  const { progress: searchProgress, open: searchOpen, toggle: toggleSearch } = usePullDownSearch(rootRef);
+  const searchInputRef = useRef(null);
+  // Foco direto no clique (gesto do usuário): no iOS um focus() adiado por
+  // setTimeout/useEffect não abre o teclado. O input já está no DOM mesmo
+  // com altura 0, então dá pra focar antes da animação de abrir terminar.
+  const handleSearchButton = () => {
+    const opened = toggleSearch();
+    if (opened) searchInputRef.current?.focus({ preventScroll: true });
+    else searchInputRef.current?.blur();
+  };
 
   // Mesmo padrão do mapa do Roteiro (ver ScheduleScreen.jsx): abrir o mapa
   // empurra uma entrada real no histórico, pra "voltar" (botão dentro do
@@ -222,6 +232,22 @@ export default function PlacesScreen() {
         }
         right={
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div
+              onClick={handleSearchButton}
+              aria-label="Buscar"
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 13,
+                background: searchOpen ? color.dark : color.surfaceMuted,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+              }}
+            >
+              <MagnifierIcon size={17} color={searchOpen ? '#fff' : color.dark} />
+            </div>
             <FilterMenu
               active={onlyInItinerary || onlyFavorite || !!subcategory}
               checksLabel="Filtros"
@@ -272,7 +298,7 @@ export default function PlacesScreen() {
         {/* Busca escondida por padrão, revelada com gesto elástico de puxar
             (acompanha o dedo, assenta aberta ao soltar) — ver
             usePullDownSearch.js. Fica acima do card de mapa. */}
-        <RevealableSearch progress={searchProgress} value={search} onChange={setSearch} placeholder="Buscar por nome" />
+        <RevealableSearch inputRef={searchInputRef} progress={searchProgress} value={search} onChange={setSearch} placeholder="Buscar por nome" />
 
         {/* Call-to-action do mapa — mesmo padrão visual/posição do card
             "Ver mapa do parque" da tela de Atrações (imagem estática, sem

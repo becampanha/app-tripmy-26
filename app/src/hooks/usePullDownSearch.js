@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 const OPEN_THRESHOLD = 50; // px de arrasto além do topo pra "soltar e abrir" de vez
 const CLOSE_SCROLL_THRESHOLD = 24; // px rolados pra baixo (lista normal) pra fechar de volta
@@ -73,5 +73,21 @@ export function usePullDownSearch(anchorRef) {
   // Visível tanto durante o arrasto (acompanhando o dedo) quanto depois de
   // assentar aberto — progress chega a 1 e trava lá enquanto open for true.
   const progress = open ? 1 : pullProgress;
-  return { progress, open };
+
+  // Gatilho alternativo ao gesto de puxar (pra quem está na web, onde não
+  // existe overscroll): abre/fecha o campo por clique em um botão externo.
+  // Ao abrir, sobe a lista até o topo — o campo fica no começo do conteúdo,
+  // então com a lista rolada ele abriria fora da tela. Esse scroll pra cima
+  // gera delta negativo, que nunca dispara o fechamento por rolagem acima.
+  const toggle = useCallback(() => {
+    const next = !openRef.current;
+    openRef.current = next;
+    setOpen(next);
+    if (next) {
+      anchorRef.current?.closest('[data-scroll-root]')?.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    return next;
+  }, []);
+
+  return { progress, open, toggle };
 }

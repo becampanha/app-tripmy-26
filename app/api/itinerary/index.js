@@ -1,6 +1,7 @@
 import { getSql } from '../_db.js';
 import { handleChat, handleChatPresence, handleChatReplies, handleChatUsage, invalidateChatContext } from '../_chat.js';
 import { handleChatConfirm } from '../_chatTools.js';
+import { handleMeasurements } from '../_measurements.js';
 
 function mapPlace(row) {
   if (!row.place_id) return null;
@@ -61,6 +62,9 @@ export default async function handler(req, res) {
     } finally {
       invalidateChatContext();
     }
+  }
+  if (req.query.action === 'measurements') {
+    return handleMeasurements(req, res);
   }
   if (req.query.action === 'chatPresence') {
     return handleChatPresence(req, res);

@@ -267,3 +267,14 @@ export function toggleShoppingItemPurchased(id, purchased) {
     body: JSON.stringify({ purchased }),
   });
 }
+
+export function fetchMeasurements(traveler) {
+  return request(`/api/itinerary?action=measurements&traveler=${encodeURIComponent(traveler)}`);
+}
+
+export function saveMeasurement({ traveler, key, br, us }) {
+  return request('/api/itinerary?action=measurements', {
+    method: 'PUT',
+    body: JSON.stringify({ traveler, key, br, us }),
+  });
+}

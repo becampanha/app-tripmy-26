@@ -14,6 +14,7 @@ import ShoppingScreen from './components/ShoppingScreen.jsx';
 const ChatScreen = lazy(() => import('./components/ChatScreen.jsx'));
 import MoreScreen from './components/MoreScreen.jsx';
 import ConfigScreen from './components/ConfigScreen.jsx';
+import MeasurementsScreen from './components/MeasurementsScreen.jsx';
 import PlaceAreasConfigScreen from './components/PlaceAreasConfigScreen.jsx';
 import DesignSystemScreen from './components/DesignSystemScreen.jsx';
 import BottomTabBar from './components/BottomTabBar.jsx';
@@ -77,7 +78,7 @@ function depthOf(pathname) {
   // precisa saber sua profundidade absoluta; push/pop e qual variante usar
   // são derivados comparando profundidades entre navegações (ver Shell).
   if (pathname === '/configuracoes/areas') return 3;
-  if (pathname === '/configuracoes') return 2;
+  if (pathname === '/configuracoes' || pathname === '/medidas') return 2;
   return (
     pathname.startsWith('/lugares/') ||
     pathname.startsWith('/atracoes/') ||
@@ -151,6 +152,7 @@ function ScreenRoutes({ location }) {
       <Route path="/compras" element={<ShoppingScreen />} />
       <Route path="/mais" element={<MoreScreen />} />
       <Route path="/configuracoes" element={<ConfigScreen />} />
+      <Route path="/medidas" element={<MeasurementsScreen />} />
       <Route path="/configuracoes/areas" element={<PlaceAreasConfigScreen />} />
       {/* Rota oculta de referência interna — não aparece na tab bar,
           só acessível digitando /design-system na URL. */}

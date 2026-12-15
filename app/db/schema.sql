@@ -211,3 +211,16 @@ CREATE TABLE IF NOT EXISTS chat_actions (
   status TEXT NOT NULL DEFAULT 'pending',  -- pending | running | done | cancelled | failed
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Medidas de cada viajante (tela Mais > Medidas): uma linha por campo, com o
+-- valor no padrão brasileiro (br) e no americano (us). Criada sob demanda por
+-- api/_measurements.js. Chaves especiais: __category (masculino|feminino|
+-- infantil, em br) e __notes (observação livre).
+CREATE TABLE IF NOT EXISTS measurements (
+  traveler TEXT NOT NULL,
+  key TEXT NOT NULL,
+  br TEXT NOT NULL DEFAULT '',
+  us TEXT NOT NULL DEFAULT '',
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (traveler, key)
+);

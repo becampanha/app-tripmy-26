@@ -172,3 +172,10 @@ button {
 @media (prefers-reduced-motion: reduce) {
   .fab-shine, .fab-halo, .fab-twinkle { animation: none; }
 }
+
+/* Tela Medidas: o exemplo (placeholder) precisa parecer claramente um
+   exemplo, não um valor já preenchido. */
+.measure-input::placeholder {
+  color: #cfc8ba;
+  font-weight: 600;
+}

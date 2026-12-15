@@ -15,7 +15,7 @@ const HEIGHT = 46 + spacing.controlGap;
 // soltar (inutilizável: não dava tempo de tocar/digitar no campo). Uma vez
 // aberto, fica visível e interativo até o usuário rolar a lista pra baixo o
 // suficiente (ver mesmo hook).
-export default function RevealableSearch({ progress, value, onChange, placeholder }) {
+export default function RevealableSearch({ progress, value, onChange, placeholder, inputRef }) {
   const isAnimating = progress === 0 || progress === 1;
   return (
     <div
@@ -26,7 +26,7 @@ export default function RevealableSearch({ progress, value, onChange, placeholde
         transition: isAnimating ? 'height 0.22s ease, opacity 0.18s ease' : 'none',
       }}
     >
-      <SearchInput value={value} onChange={onChange} placeholder={placeholder} style={{ marginBottom: 0 }} />
+      <SearchInput inputRef={inputRef} value={value} onChange={onChange} placeholder={placeholder} style={{ marginBottom: 0 }} />
     </div>
   );
 }

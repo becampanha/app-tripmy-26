@@ -1,9 +1,12 @@
 import { motion } from 'motion/react';
+import { useNavigate } from 'react-router-dom';
+import { MapPointIcon } from '@solar-icons/react/linear/map-point';
 import { PenIcon } from '@solar-icons/react/linear/pen';
 import { CloseIcon } from '@solar-icons/react/linear/close';
-import { LinkMinimalisticIcon } from '@solar-icons/react/linear/link-minimalistic';
+import { GlobalIcon } from '@solar-icons/react/linear/global';
 import { SHOPPING_CATEGORY_ICON, FLORIDA_SALES_TAX_RATE, shoppingUnitTax, shoppingUnitWithTax, shoppingItemQuantity, shoppingItemTotal } from '../data/shoppingCategories.js';
 import { IconButton, Toggle, color, radius, spacing } from '../design-system/index.js';
+import { useHidesTabBar } from '../hooks/useEditingState.js';
 
 function formatUSD(value) {
   return value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -27,6 +30,8 @@ function InfoRow({ label, children }) {
 // Foto grande no topo, dados só de leitura embaixo; o botão de editar (mesmo
 // padrão de lápis usado em todo o app) troca para o ShoppingItemModal atual.
 export default function ShoppingItemViewModal({ item, onEdit, onClose, onTogglePurchased }) {
+  useHidesTabBar(true);
+  const navigate = useNavigate();
   const displayPhoto = item.photo || (item.useLinkImage && item.linkImage) || null;
   const CategoryIcon = SHOPPING_CATEGORY_ICON[item.category];
 
@@ -128,21 +133,44 @@ export default function ShoppingItemViewModal({ item, onEdit, onClose, onToggleP
             </div>
           )}
 
+
+          <div style={{ marginTop: 16, display: 'flex', gap: 8 }}>
+            {[
+              { key: 'place', label: 'Ver local', icon: MapPointIcon, enabled: Boolean(item.placeId), onClick: () => navigate(`/lugares/${item.placeId}`) },
+              { key: 'link', label: 'Comprar online', icon: GlobalIcon, enabled: Boolean(item.link), onClick: () => window.open(item.link, '_blank', 'noopener') },
+            ].map(({ key, label, icon: Icon, enabled, onClick }) => (
+              <div
+                key={key}
+                role="button"
+                aria-disabled={!enabled}
+                onClick={enabled ? onClick : undefined}
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                  height: 40,
+                  borderRadius: radius.input,
+                  border: `1px solid ${color.border}`,
+                  background: enabled ? color.bg : color.surfaceMuted,
+                  color: enabled ? color.dark : color.faint,
+                  opacity: enabled ? 1 : 0.7,
+                  fontSize: 13,
+                  fontWeight: 700,
+                  whiteSpace: 'nowrap',
+                  cursor: enabled ? 'pointer' : 'not-allowed',
+                }}
+              >
+                <Icon size={15} color={enabled ? color.dark : color.faint} />
+                {label}
+              </div>
+            ))}
+          </div>
+
           <div style={{ marginTop: 14 }}>
             {item.brand && <InfoRow label="Marca">{item.brand}</InfoRow>}
-            {item.link && (
-              <InfoRow label="Link de referência">
-                <a
-                  href={item.link}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: color.dark, textDecoration: 'none' }}
-                >
-                  <LinkMinimalisticIcon size={14} color={color.dark} />
-                  Ver link
-                </a>
-              </InfoRow>
-            )}
             {item.notes && <InfoRow label="Observação">{item.notes}</InfoRow>}
           </div>
 

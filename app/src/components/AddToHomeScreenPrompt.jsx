@@ -2,6 +2,7 @@ import { motion } from 'motion/react';
 import { SquareTopUpIcon } from '@solar-icons/react/bold/square-top-up';
 import { AddSquareIcon } from '@solar-icons/react/bold/add-square';
 import { color, radius, spacing, type } from '../design-system/index.js';
+import { useHidesTabBar } from '../hooks/useEditingState.js';
 
 const DISMISSED_KEY = 'addToHomeScreenDismissed';
 
@@ -27,6 +28,7 @@ function dismiss() {
 // Aparece uma única vez (ver wasAddToHomeScreenDismissed) — depois de
 // pulada ou concluída, não volta a incomodar nas próximas visitas.
 export default function AddToHomeScreenPrompt({ onClose }) {
+  useHidesTabBar(true);
   const handleClose = () => {
     dismiss();
     onClose();

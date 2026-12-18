@@ -12,7 +12,7 @@ import { sendPushToAll } from './_push.js';
 // "instruir" a IA só consegue gerar uma proposta que um humano precisa aceitar.
 // Os argumentos ficam no servidor: o navegador só manda o id da proposta.
 
-const SHOPPING_CATEGORIES = ['Vestuário', 'Calçados', 'Acessórios', 'Eletrônicos', 'Brinquedos', 'Beleza', 'Saúde', 'Casa', 'Alimentos', 'Presentes', 'Esportes', 'Outros'];
+const SHOPPING_CATEGORIES = ['Vestuário', 'Calçados', 'Acessórios', 'Eletrônicos', 'Brinquedos', 'Beleza', 'Saúde', 'Casa', 'Alimentação', 'Presentes', 'Esportes', 'Outros'];
 const TIP_CATEGORIES = ['Comida', 'Compras', 'Passeios', 'Transporte', 'Hospedagem', 'Outro'];
 export const TRAVELER_NAMES = ['Luciane', 'Marcos', 'Giulia', 'Bruno', 'Maria Luiza', 'Anna', 'Nicolas', 'Pedro', 'Isabela', 'Marco'];
 const ACTION_TTL_HOURS = 24;

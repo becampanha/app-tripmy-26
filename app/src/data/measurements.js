@@ -72,6 +72,13 @@ const kidAge = (v) => {
   return String(Math.round(n));
 };
 
+// Terno/paletó masculino: BR 50 → US 40 (numeração brasileira = americana + 10).
+// O corte (S curto, R regular, L longo) fica por conta de quem preenche.
+const suit = (v) => {
+  const n = num(v);
+  return n == null || n < 42 || n > 64 ? '' : String(n - 10);
+};
+
 const ALL = ['m', 'f', 'k'];
 const ADULT = ['m', 'f'];
 const KIDS = ['k'];
@@ -100,6 +107,19 @@ export const MEASUREMENT_GROUPS = [
       { key: 'intima', label: 'Cueca e calcinha', br: 'P / M / G', us: 'S / M / L', brPh: 'M', usPh: 'M', convert: () => letter, for: ADULT },
       { key: 'meia', label: 'Meia', br: 'número', us: 'tamanho', brPh: '39-43', usPh: '9-11', for: ALL },
       { key: 'pijama', label: 'Pijama e moda praia', br: 'P / M / G', us: 'S / M / L', brPh: 'M', usPh: 'M', convert: () => letter, for: ALL },
+    ],
+  },
+  {
+    title: 'Roupa social',
+    fields: [
+      { key: 'terno', label: 'Terno e paletó', br: 'número', us: 'peito pol. + corte (ex.: 40R)', brPh: '50', usPh: '40R', convert: () => suit, for: ['m'] },
+      { key: 'blazer', label: 'Blazer e tailleur', br: 'número', us: 'número', brPh: '40', usPh: '8', convert: () => dress, for: ['f'] },
+      { key: 'camisa_social', label: 'Camisa social (colarinho)', br: 'cm', us: 'pol.', brPh: '39', usPh: '15,4', convert: () => cmToIn, for: ['m'] },
+      { key: 'camisa_manga', label: 'Camisa social (manga)', br: 'cm', us: 'pol.', brPh: '64', usPh: '25,2', convert: () => cmToIn, for: ['m'] },
+      { key: 'camisa_social_f', label: 'Camisa social e blusa', br: 'P / M / G', us: 'S / M / L', brPh: 'M', usPh: 'M', convert: () => letter, for: ['f'] },
+      { key: 'calca_social', label: 'Calça social', br: 'número', us: 'cintura pol.', brPh: '42', usPh: '32', convert: (cat) => (cat === 'f' ? dress : null), for: ADULT },
+      { key: 'colete', label: 'Colete', br: 'P / M / G', us: 'S / M / L', brPh: 'M', usPh: 'M', convert: () => letter, for: ['m'] },
+      { key: 'social_infantil', label: 'Roupa social (camisa, terno)', br: 'anos', us: 'tamanho (2T, 4T, 6...)', brPh: '6', usPh: '6', convert: () => kidAge, for: KIDS },
     ],
   },
   {

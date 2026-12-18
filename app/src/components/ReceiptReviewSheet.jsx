@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { CloseIcon } from '@solar-icons/react/linear/close';
-import { IconButton, Toggle, CtaButton, color, inputStyle } from '../design-system/index.js';
-import { SHOPPING_CATEGORIES, shoppingUnitWithTax } from '../data/shoppingCategories.js';
+import { IconButton, Toggle, CtaButton, Select, color } from '../design-system/index.js';
+import { SHOPPING_CATEGORIES, SHOPPING_CATEGORY_ICON, shoppingUnitWithTax } from '../data/shoppingCategories.js';
+
+const CATEGORY_OPTIONS = SHOPPING_CATEGORIES.map((c) => ({ value: c, label: c, icon: SHOPPING_CATEGORY_ICON[c] }));
+import { useHidesTabBar } from '../hooks/useEditingState.js';
 
 function formatUSD(value) {
   return value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -14,9 +17,15 @@ function formatUSD(value) {
 // (é uma nota, a compra aconteceu). O preço guardado é o SEM imposto — o app
 // soma o imposto da Flórida por conta própria (ver shoppingItemTotal).
 export default function ReceiptReviewSheet({ receipt, saving, onConfirm, onClose }) {
+  useHidesTabBar(true);
   const [rows, setRows] = useState(() => receipt.items.map((i) => ({ ...i, include: true })));
   const chosen = rows.filter((r) => r.include);
   const appTotal = chosen.reduce((sum, r) => sum + shoppingUnitWithTax(r.unitPrice) * r.quantity, 0);
+  // Confere a soma dos itens lidos com o que a nota diz: se não fecha, é sinal
+  // de que a leitura pulou algum item (ou leu um preço errado).
+  const readSubtotal = rows.reduce((sum, r) => sum + r.unitPrice * r.quantity, 0);
+  const expectedSubtotal = receipt.subtotal ?? (receipt.total != null ? receipt.total - (receipt.tax || 0) : null);
+  const mismatch = expectedSubtotal != null && Math.abs(readSubtotal - expectedSubtotal) > 0.05;
   const update = (idx, patch) => setRows((cur) => cur.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
 
   return (
@@ -83,23 +92,31 @@ export default function ReceiptReviewSheet({ receipt, saving, onConfirm, onClose
                 </div>
                 <Toggle checked={r.include} onChange={(v) => update(idx, { include: v })} activeColor={color.dark} />
               </div>
-              <select
-                value={r.category}
-                onChange={(e) => update(idx, { category: e.target.value })}
-                style={{ ...inputStyle, marginTop: 8, fontSize: 12.5, fontWeight: 700, padding: '5px 8px' }}
-              >
-                {SHOPPING_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
+              <div style={{ marginTop: 8 }}>
+                <Select
+                  value={r.category}
+                  onChange={(v) => update(idx, { category: v })}
+                  options={CATEGORY_OPTIONS}
+                  allowClear={false}
+                  buttonStyle={{ height: 38, padding: '0 14px', fontSize: 14.5, fontWeight: 700 }}
+                  fullWidth
+                />
+              </div>
             </div>
           ))}
         </div>
 
         {(receipt.total != null || receipt.tax != null) && (
           <div style={{ color: color.muted, fontSize: 12, fontWeight: 600, marginTop: 6 }}>
-            Na nota:{receipt.tax != null ? ` imposto US$ ${formatUSD(receipt.tax)}` : ''}
-            {receipt.total != null ? ` · total US$ ${formatUSD(receipt.total)}` : ''}
+            Na nota: {[
+              receipt.tax != null ? `imposto US$ ${formatUSD(receipt.tax)}` : null,
+              receipt.total != null ? `total US$ ${formatUSD(receipt.total)}` : null,
+            ].filter(Boolean).join(' · ')}
+          </div>
+        )}
+        {mismatch && (
+          <div style={{ marginTop: 8, padding: '10px 12px', borderRadius: 12, background: '#fff4e0', color: '#8a5a00', fontSize: 12, fontWeight: 700 }}>
+            A soma dos itens lidos (US$ {formatUSD(readSubtotal)}) não bate com a nota (US$ {formatUSD(expectedSubtotal)}). Pode haver item que não foi lido. Confira a nota.
           </div>
         )}
 

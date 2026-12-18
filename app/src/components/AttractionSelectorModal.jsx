@@ -5,6 +5,7 @@ import AttractionCard from './AttractionCard.jsx';
 import { useAttractionsData } from '../hooks/useAttractionsData.js';
 import { PARK_ICON_MAP } from '../data/parkIcons.js';
 import { HScrollTabs, SearchInput, SectionHeader, IconButton, color, shellMaxWidth, space, spacing } from '../design-system/index.js';
+import { useHidesTabBar } from '../hooks/useEditingState.js';
 
 // `initialParkName` (opcional): facilitador pra subitens de um card de
 // Roteiro — se o card já tem um parque como local principal (ex: "Magic
@@ -14,6 +15,7 @@ import { HScrollTabs, SearchInput, SectionHeader, IconButton, color, shellMaxWid
 // disponível depois que useAttractionsData() carrega — o índice é calculado
 // assim que os dados chegam, não de antemão.
 export default function AttractionSelectorModal({ onSelect, onClose, zIndex = 20, initialParkName }) {
+  useHidesTabBar(true);
   const { parks, loading } = useAttractionsData();
   const [parkIndex, setParkIndex] = useState(0);
   const [search, setSearch] = useState('');

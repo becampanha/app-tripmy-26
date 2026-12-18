@@ -1,11 +1,13 @@
 import { motion } from 'motion/react';
 import { CalendarMinimalisticIcon } from '@solar-icons/react/bold/calendar-minimalistic';
 import { color, radius, spacing, type } from '../design-system/index.js';
+import { useHidesTabBar } from '../hooks/useEditingState.js';
 
 // Bottom sheet simples de seleção de dia, usado pra mover uma atividade do
 // Roteiro pra outro dia (ver ScheduleScreen.jsx, handleMoveToDay) — mesmo
 // padrão visual de sheet-de-baixo do AddToHomeScreenPrompt.jsx.
 export default function MoveToDayModal({ days, currentDayId, onSelect, onClose }) {
+  useHidesTabBar(true);
   return (
     <motion.div
       initial={{ opacity: 0 }}

@@ -20,6 +20,8 @@ export default function Select({
   buttonStyle,
   align = 'right', // 'right' ancora pela borda direita do botão, 'left' pela esquerda
   fullWidth = false, // botão ocupa 100% do container pai (uso em formulários)
+  allowClear = true, // linha "placeholder" que limpa a seleção — desligar em campo obrigatório
+  footerAction, // { label, icon, onClick } — ação fixa no fim do popover (ex: "Adicionar outra")
   icon: Icon, // gatilho vira um botão quadrado só com ícone+seta, sem o texto do valor — usado quando o espaço ao lado é apertado (ex: mesma linha da busca)
 }) {
   const [open, setOpen] = useState(false);
@@ -64,7 +66,8 @@ export default function Select({
         {Icon ? (
           <Icon size={16} color={value ? color.dark : color.faintIcon} style={{ flex: 'none' }} />
         ) : (
-          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 8, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {selected?.icon && <selected.icon size={16} color={color.dark} style={{ flex: 'none' }} />}
             {selected ? selected.label : placeholder}
           </span>
         )}
@@ -106,7 +109,7 @@ export default function Select({
             </div>
           )}
 
-          <div
+          {allowClear && <div
             onClick={() => {
               onChange('');
               setOpen(false);
@@ -124,7 +127,7 @@ export default function Select({
           >
             {placeholder}
             {!value && <CheckIcon size={14} color={color.dark} />}
-          </div>
+          </div>}
 
           {normalized.map((opt) => {
             const active = opt.value === value;
@@ -147,11 +150,30 @@ export default function Select({
                   ...type.input,
                 }}
               >
-                {opt.label}
+                <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  {opt.icon && <opt.icon size={16} color={color.dark} style={{ flex: 'none' }} />}
+                  {opt.label}
+                </span>
                 {active && <CheckIcon size={14} color={color.dark} />}
               </div>
             );
           })}
+
+          {footerAction && (
+            <>
+              <div style={{ height: 1, background: color.border, margin: '6px 4px' }} />
+              <div
+                onClick={() => {
+                  setOpen(false);
+                  footerAction.onClick();
+                }}
+                style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 9, cursor: 'pointer', color: color.dark, fontWeight: 700, ...type.input }}
+              >
+                {footerAction.icon && <footerAction.icon size={16} color={color.dark} style={{ flex: 'none' }} />}
+                {footerAction.label}
+              </div>
+            </>
+          )}
         </motion.div>
       )}
       </AnimatePresence>

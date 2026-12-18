@@ -72,6 +72,10 @@ function MeasurementRow({ field, category, value, onChangeBr, onChangeUs }) {
   );
 }
 
+// Cada card tem a sua observação. O primeiro (Corpo) continua usando a chave
+// antiga "__notes", pra não perder a observação única que já existia.
+const noteKey = (group) => (group.title === MEASUREMENT_GROUPS[0].title ? '__notes' : `__notes:${group.title}`);
+
 export default function MeasurementsScreen() {
   const navigate = useNavigate();
   const { scrollY, anchorRef } = useScrollY();
@@ -179,23 +183,22 @@ export default function MeasurementsScreen() {
                     onChangeUs={(v) => handleChangeUs(field, v)}
                   />
                 ))}
+                <div style={{ padding: `${spacing.gapMd}px 0 ${spacing.cardPadding}px` }}>
+                  <FieldLabel plain>Observações</FieldLabel>
+                  <div style={{ marginTop: 6 }}>
+                    <TextField
+                      key={`${traveler}-${noteKey(group)}`}
+                      value={values[noteKey(group)]?.br || ''}
+                      onCommit={(v) => persist(noteKey(group), v, '')}
+                      className="measure-input"
+                      placeholder="Ex.: veste justo, prefere folgado, marca preferida"
+                      style={{ borderRadius: radius.input }}
+                    />
+                  </div>
+                </div>
               </section>
             );
           })}
-
-          <section style={{ marginTop: spacing.sectionGap }}>
-            <FieldLabel>Observações</FieldLabel>
-            <div style={{ marginTop: 6 }}>
-              <TextField
-                key={`${traveler}-notes`}
-                value={values.__notes?.br || ''}
-                onCommit={(v) => persist('__notes', v, '')}
-                className="measure-input"
-                placeholder="Ex.: veste justo, prefere folgado, marca preferida"
-                style={{ borderRadius: radius.input }}
-              />
-            </div>
-          </section>
         </div>
       </div>
     </div>

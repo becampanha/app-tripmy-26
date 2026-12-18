@@ -5,11 +5,11 @@ import { getSql } from './_db.js';
 // causou um bug real (item gravado com a chave interna "__summary__" da aba
 // Resumo em vez de uma categoria de produto, inflando o total geral sem
 // aparecer em nenhum card de categoria).
-const VALID_CATEGORIES = ['Vestuário', 'Calçados', 'Acessórios', 'Eletrônicos', 'Brinquedos', 'Beleza', 'Saúde', 'Casa', 'Alimentos', 'Presentes', 'Esportes', 'Outros'];
+const VALID_CATEGORIES = ['Vestuário', 'Calçados', 'Acessórios', 'Eletrônicos', 'Brinquedos', 'Beleza', 'Saúde', 'Casa', 'Alimentação', 'Presentes', 'Esportes', 'Outros'];
 
 // Abas padrão (iguais a DEFAULT_SHOPPING_TABS no front) e marca interna que
 // indica que o viajante já configurou as suas abas.
-const DEFAULT_TABS = ['Vestuário', 'Outros'];
+const DEFAULT_TABS = ['Vestuário', 'Alimentação', 'Outros'];
 const TABS_MARKER = '__configured__';
 
 // Quantidade de unidades do item (1 a 99); `price` é o valor unitário.
@@ -89,7 +89,7 @@ Responda SOMENTE com um JSON válido, sem texto antes ou depois, neste formato:
 Regras:
 - "name": nome curto do produto em português do Brasil (traduza do inglês, ex: "Girls cardigan" vira "Cardigan menina"). Sem códigos/SKU.
 - "quantity": inteiro (1 se não indicado). "unitPrice": preço de UMA unidade em dólares, SEM imposto (se a linha traz o total da linha e a quantidade, divida). Se houver desconto/cupom no item, use o preço já com desconto.
-- "category": exatamente uma de: ${VALID_CATEGORIES.join(', ')}. Roupa infantil ou adulta = Vestuário; tênis/sapato/sandália = Calçados; remédio/vitamina = Saúde; shampoo/maquiagem/perfume = Beleza; comida/doce = Alimentos; toalha/lençol/utensílio = Casa; se não souber, Outros.
+- "category": exatamente uma de: ${VALID_CATEGORIES.join(', ')}. Roupa infantil ou adulta = Vestuário; tênis/sapato/sandália = Calçados; remédio/vitamina = Saúde; shampoo/maquiagem/perfume = Beleza; comida/doce = Alimentação; toalha/lençol/utensílio = Casa; se não souber, Outros.
 - Ignore linhas que não são produtos (subtotal, tax, total, troco, forma de pagamento, pontos de fidelidade).
 - "subtotal", "tax" e "total" são os valores impressos na nota (null se não aparecerem).
 - Se a imagem não for uma nota fiscal legível, responda {"store": null, "items": [], "subtotal": null, "tax": null, "total": null}.`;
@@ -177,9 +177,11 @@ export default async function handler(req, res) {
       if (!traveler) return res.status(400).json({ error: 'Parâmetro "traveler" é obrigatório' });
       const rows = await sql.query('SELECT category FROM shopping_tabs WHERE traveler = $1', [traveler]);
       const cats = rows.map((r) => r.category);
+      const orderRows = await sql.query('SELECT categories FROM shopping_tab_order WHERE traveler = $1', [traveler]);
       return res.status(200).json({
         configured: cats.includes(TABS_MARKER),
         tabs: cats.filter((c) => c !== TABS_MARKER),
+        order: orderRows[0]?.categories ?? null,
       });
     }
     if (req.method === 'PUT') {
@@ -209,28 +211,45 @@ export default async function handler(req, res) {
     }
   }
 
-  // Saldo em dólar de cada viajante (card "Saldo" do Resumo de Compras).
-  // GET ?action=balance&traveler=... -> { balance } (null se nunca definido)
-  // PUT ?action=balance body { traveler, balance } (balance null apaga)
+  // Ordem das categorias (arrastar na gestão de abas).
+  // PUT ?action=tabOrder body { traveler, order: [categorias] }
+  if (req.query.action === 'tabOrder' && req.method === 'PUT') {
+    const { traveler, order } = req.body || {};
+    if (!traveler || !Array.isArray(order)) {
+      return res.status(400).json({ error: 'Campos "traveler" e "order" (lista) são obrigatórios' });
+    }
+    const clean = order.filter((c, i) => VALID_CATEGORIES.includes(c) && order.indexOf(c) === i);
+    await sql.query(
+      `INSERT INTO shopping_tab_order (traveler, categories) VALUES ($1, $2)
+       ON CONFLICT (traveler) DO UPDATE SET categories = EXCLUDED.categories`,
+      [traveler, clean]
+    );
+    return res.status(200).json({ ok: true });
+  }
+
+  // Saldos em dólar de cada viajante: "compras" (balance) e "alimentação"
+  // (food_balance), cada um com seu card no Resumo.
+  // GET ?action=balance&traveler=... -> { balance, foodBalance } (null se nunca definido)
+  // PUT ?action=balance body { traveler, balance, kind } — kind 'shopping' (padrão)
+  //     ou 'food'; balance null apaga aquele saldo.
   if (req.query.action === 'balance') {
     if (req.method === 'GET') {
       const { traveler } = req.query;
       if (!traveler) return res.status(400).json({ error: 'Parâmetro "traveler" é obrigatório' });
-      const rows = await sql.query('SELECT balance FROM shopping_balances WHERE traveler = $1', [traveler]);
-      return res.status(200).json({ balance: rows[0]?.balance ?? null });
+      const rows = await sql.query('SELECT balance, food_balance FROM shopping_balances WHERE traveler = $1', [traveler]);
+      return res.status(200).json({ balance: rows[0]?.balance ?? null, foodBalance: rows[0]?.food_balance ?? null });
     }
     if (req.method === 'PUT') {
-      const { traveler, balance } = req.body || {};
+      const { traveler, balance, kind } = req.body || {};
       if (!traveler) return res.status(400).json({ error: 'Campo "traveler" é obrigatório' });
-      if (balance == null || balance === '') {
-        await sql.query('DELETE FROM shopping_balances WHERE traveler = $1', [traveler]);
-      } else {
-        await sql.query(
-          `INSERT INTO shopping_balances (traveler, balance) VALUES ($1, $2)
-           ON CONFLICT (traveler) DO UPDATE SET balance = EXCLUDED.balance`,
-          [traveler, Number(balance)]
-        );
-      }
+      const column = kind === 'food' ? 'food_balance' : 'balance';
+      const value = balance == null || balance === '' ? null : Number(balance);
+      await sql.query(
+        `INSERT INTO shopping_balances (traveler, ${column}) VALUES ($1, $2)
+         ON CONFLICT (traveler) DO UPDATE SET ${column} = EXCLUDED.${column}`,
+        [traveler, value]
+      );
+      await sql.query('DELETE FROM shopping_balances WHERE traveler = $1 AND balance IS NULL AND food_balance IS NULL', [traveler]);
       return res.status(200).json({ ok: true });
     }
   }
@@ -242,7 +261,9 @@ export default async function handler(req, res) {
     }
 
     const rows = await sql.query(
-      'SELECT * FROM shopping_items WHERE traveler = $1 ORDER BY created_at DESC',
+      `SELECT s.*, p.name AS place_name, p.tag AS place_tag
+       FROM shopping_items s LEFT JOIN places p ON p.id = s.place_id
+       WHERE s.traveler = $1 ORDER BY s.created_at DESC`,
       [traveler]
     );
 
@@ -260,6 +281,9 @@ export default async function handler(req, res) {
       linkImage: r.link_image,
       useLinkImage: r.use_link_image,
       purchased: r.purchased,
+      placeId: r.place_id,
+      placeName: r.place_name,
+      placeTag: r.place_tag,
       createdAt: r.created_at,
     }));
 
@@ -267,7 +291,7 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'POST') {
-    const { traveler, category, name, brand, link, price, quantity, notes, photo, linkImage, useLinkImage, purchased } = req.body || {};
+    const { traveler, category, name, brand, link, price, quantity, notes, photo, linkImage, useLinkImage, purchased, placeId } = req.body || {};
     if (!traveler || !category || !name) {
       return res.status(400).json({ error: 'Campos "traveler", "category" e "name" são obrigatórios' });
     }
@@ -276,10 +300,10 @@ export default async function handler(req, res) {
     }
 
     const rows = await sql.query(
-      `INSERT INTO shopping_items (traveler, category, name, brand, link, price, quantity, notes, photo, link_image, use_link_image, purchased)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+      `INSERT INTO shopping_items (traveler, category, name, brand, link, price, quantity, notes, photo, link_image, use_link_image, purchased, place_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
        RETURNING *`,
-      [traveler, category, name, brand || null, link || null, price ?? null, parseQuantity(quantity), notes || null, photo || null, linkImage || null, Boolean(useLinkImage), Boolean(purchased)]
+      [traveler, category, name, brand || null, link || null, price ?? null, parseQuantity(quantity), notes || null, photo || null, linkImage || null, Boolean(useLinkImage), Boolean(purchased), placeId || null]
     );
 
     const r = rows[0];
@@ -297,6 +321,7 @@ export default async function handler(req, res) {
       linkImage: r.link_image,
       useLinkImage: r.use_link_image,
       purchased: r.purchased,
+      placeId: r.place_id,
       createdAt: r.created_at,
     });
   }
@@ -313,7 +338,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true });
     }
 
-    const { category, name, brand, link, price, quantity, notes, photo, linkImage, useLinkImage } = req.body || {};
+    const { category, name, brand, link, price, quantity, notes, photo, linkImage, useLinkImage, placeId } = req.body || {};
     if (!category || !name) {
       return res.status(400).json({ error: 'Campos "category" e "name" são obrigatórios' });
     }
@@ -322,8 +347,8 @@ export default async function handler(req, res) {
     }
 
     await sql.query(
-      'UPDATE shopping_items SET category = $1, name = $2, brand = $3, link = $4, price = $5, quantity = $6, notes = $7, photo = $8, link_image = $9, use_link_image = $10 WHERE id = $11',
-      [category, name, brand || null, link || null, price ?? null, parseQuantity(quantity), notes || null, photo || null, linkImage || null, Boolean(useLinkImage), id]
+      'UPDATE shopping_items SET category = $1, name = $2, brand = $3, link = $4, price = $5, quantity = $6, notes = $7, photo = $8, link_image = $9, use_link_image = $10, place_id = $11 WHERE id = $12',
+      [category, name, brand || null, link || null, price ?? null, parseQuantity(quantity), notes || null, photo || null, linkImage || null, Boolean(useLinkImage), placeId || null, id]
     );
     return res.status(200).json({ ok: true });
   }

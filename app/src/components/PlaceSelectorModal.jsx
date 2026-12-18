@@ -7,6 +7,7 @@ import { CATEGORY_ICON_MAP } from '../data/placeTags.js';
 import { subcategoriesFor } from '../data/subcategories.js';
 import { usePlacesInItinerary } from '../hooks/usePlacesInItinerary.js';
 import { HScrollTabs, SearchInput, Toggle, SectionHeader, IconButton, Select, color, shellMaxWidth, space, spacing, type } from '../design-system/index.js';
+import { useHidesTabBar } from '../hooks/useEditingState.js';
 
 const CATEGORIES = ['Restaurante', 'Mercado', 'Centros', 'Outlets', 'Shopping', 'Loja', 'Parque', 'Hotel', 'Aeroporto', 'Outro'];
 
@@ -24,6 +25,7 @@ const CATEGORY_LABELS = {
 };
 
 export default function PlaceSelectorModal({ onSelect, onClose, zIndex = 20 }) {
+  useHidesTabBar(true);
   const [places, setPlaces] = useState([]);
   const [loading, setLoading] = useState(true);
   const [category, setCategory] = useState(CATEGORIES[0]);

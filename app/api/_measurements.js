@@ -37,6 +37,9 @@ function clean(value) {
 //   → { values: { [key]: { br, us } } }
 // PUT /api/itinerary?action=measurements — body { traveler, key, br, us }
 //   grava (ou apaga, se br e us vierem vazios) um campo de um viajante.
+// Observação de cada card da tela: "__notes" (Corpo) e "__notes:<título do card>".
+const NOTES_KEY_RE = /^__notes(:[\p{L}\p{N} ]{1,40})?$/u;
+
 export async function handleMeasurements(req, res) {
   const sql = getSql();
   await ensureTable(sql);
@@ -57,7 +60,7 @@ export async function handleMeasurements(req, res) {
     if (!TRAVELER_NAMES.includes(traveler)) {
       return res.status(400).json({ error: 'Viajante inválido' });
     }
-    if (typeof key !== 'string' || !(KEY_RE.test(key) || key === '__category' || key === '__notes')) {
+    if (typeof key !== 'string' || !(KEY_RE.test(key) || key === '__category' || NOTES_KEY_RE.test(key))) {
       return res.status(400).json({ error: 'Campo inválido' });
     }
     const br = clean(req.body.br);

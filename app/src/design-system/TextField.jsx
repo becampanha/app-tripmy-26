@@ -7,9 +7,11 @@ import { color, type } from './tokens.js';
 // aberto). `error={true}` mostra "— obrigatório"; passe uma string em vez de
 // `true` para um aviso customizado (ex: regra de "um dos vários campos" em
 // RecommendationModal.jsx). Ver também ShoppingItemModal.jsx/PlaceDetailScreen.jsx.
-export function FieldLabel({ children, error }) {
+export function FieldLabel({ children, error, plain = false }) {
+  // `plain`: label em caixa normal (sem o MAIÚSCULO do eyebrow) — usado nos
+  // formulários que não precisam do estilo de rótulo gritado.
   return (
-    <div style={{ ...type.eyebrow, color: error ? color.danger : color.faintIcon }}>
+    <div style={{ ...type.eyebrow, ...(plain ? { textTransform: 'none', letterSpacing: 0, fontSize: 12 } : {}), color: error ? color.danger : color.faintIcon }}>
       {children}
       {error === true ? ' — obrigatório' : error ? ` — ${error}` : null}
     </div>

@@ -154,6 +154,7 @@ CREATE TABLE IF NOT EXISTS shopping_items (
   link_image TEXT,
   use_link_image BOOLEAN NOT NULL DEFAULT false,
   purchased BOOLEAN NOT NULL DEFAULT false,
+  place_id TEXT REFERENCES places(id) ON DELETE SET NULL, -- local de compra (opcional)
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -165,10 +166,17 @@ CREATE TABLE IF NOT EXISTS shopping_tabs (
   PRIMARY KEY (traveler, category)
 );
 
+-- Ordem das categorias escolhida pelo viajante (arrastar na gestão de abas).
+CREATE TABLE IF NOT EXISTS shopping_tab_order (
+  traveler TEXT PRIMARY KEY,
+  categories TEXT[] NOT NULL
+);
+
 -- Saldo em dólar de cada viajante (card "Saldo" no Resumo de Compras).
 CREATE TABLE IF NOT EXISTS shopping_balances (
   traveler TEXT PRIMARY KEY,
-  balance REAL NOT NULL
+  balance REAL,        -- saldo de compras
+  food_balance REAL    -- saldo de alimentação
 );
 
 CREATE INDEX IF NOT EXISTS idx_shopping_items_traveler ON shopping_items(traveler);

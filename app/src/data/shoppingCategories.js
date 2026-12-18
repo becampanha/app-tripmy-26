@@ -7,7 +7,7 @@ import { Home2Icon } from '@solar-icons/react/bold/home-2';
 import { Widget2Icon } from '@solar-icons/react/bold/widget-2';
 import { GlassesIcon } from '@solar-icons/react/bold/glasses';
 import { MedicalKitIcon } from '@solar-icons/react/bold/medical-kit';
-import { DonutIcon } from '@solar-icons/react/bold/donut';
+import { ChefHatIcon } from '@solar-icons/react/bold/chef-hat';
 import { BagHeartIcon } from '@solar-icons/react/bold/bag-heart';
 import { BasketballIcon } from '@solar-icons/react/bold/basketball';
 
@@ -16,11 +16,26 @@ import { BasketballIcon } from '@solar-icons/react/bold/basketball';
 // Compras (ver ShoppingScreen.jsx). Lista fechada por decisão de produto:
 // mais simples que deixar cada viajante criar suas próprias categorias, e
 // cobre os casos mais prováveis de compra de viagem a Orlando.
-export const SHOPPING_CATEGORIES = ['Vestuário', 'Calçados', 'Acessórios', 'Eletrônicos', 'Brinquedos', 'Beleza', 'Saúde', 'Casa', 'Alimentos', 'Presentes', 'Esportes', 'Outros'];
+export const SHOPPING_CATEGORIES = ['Vestuário', 'Calçados', 'Acessórios', 'Eletrônicos', 'Brinquedos', 'Beleza', 'Saúde', 'Casa', 'Alimentação', 'Presentes', 'Esportes', 'Outros'];
 
 // Abas que todo viajante já tem por padrão, antes de configurar as suas
 // (botão "+" da tela de Compras, ver ShoppingScreen.jsx).
-export const DEFAULT_SHOPPING_TABS = ['Vestuário', 'Outros'];;
+export const DEFAULT_SHOPPING_TABS = ['Vestuário', 'Alimentação', 'Outros'];
+
+// Ordem padrão das categorias (abas e lista de gestão): as abas padrão
+// primeiro, depois as demais na ordem fixa. Cada viajante pode reordenar.
+export const DEFAULT_SHOPPING_ORDER = [
+  ...DEFAULT_SHOPPING_TABS,
+  ...SHOPPING_CATEGORIES.filter((c) => !DEFAULT_SHOPPING_TABS.includes(c)),
+];
+
+// Ordem salva do viajante + categorias que ele ainda não posicionou (ex:
+// categoria nova criada depois), sem repetir nem aceitar nome inválido.
+export function resolveShoppingOrder(saved) {
+  const base = Array.isArray(saved) && saved.length ? saved : DEFAULT_SHOPPING_ORDER;
+  const valid = base.filter((c, i) => SHOPPING_CATEGORIES.includes(c) && base.indexOf(c) === i);
+  return [...valid, ...DEFAULT_SHOPPING_ORDER.filter((c) => !valid.includes(c))];
+};
 
 // Ícone de cada categoria — usado na aba de Resumo (ver ShoppingScreen.jsx),
 // que mostra só o ícone (sem o nome) pra ocupar menos espaço na fileira de
@@ -35,7 +50,7 @@ export const SHOPPING_CATEGORY_ICON = {
   'Casa': Home2Icon,
   'Acessórios': GlassesIcon,
   'Saúde': MedicalKitIcon,
-  'Alimentos': DonutIcon,
+  'Alimentação': ChefHatIcon,
   'Presentes': BagHeartIcon,
   'Esportes': BasketballIcon,
   'Outros': Widget2Icon,

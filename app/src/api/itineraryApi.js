@@ -279,14 +279,21 @@ export function scanReceipt(image) {
   });
 }
 
+export function saveShoppingTabOrder(traveler, order) {
+  return request('/api/shopping?action=tabOrder', {
+    method: 'PUT',
+    body: JSON.stringify({ traveler, order }),
+  });
+}
+
 export function fetchShoppingBalance(traveler) {
   return request(`/api/shopping?action=balance&traveler=${encodeURIComponent(traveler)}`);
 }
 
-export function saveShoppingBalance(traveler, balance) {
+export function saveShoppingBalance(traveler, balance, kind = 'shopping') {
   return request('/api/shopping?action=balance', {
     method: 'PUT',
-    body: JSON.stringify({ traveler, balance }),
+    body: JSON.stringify({ traveler, balance, kind }),
   });
 }
 

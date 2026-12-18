@@ -8,6 +8,9 @@ import { color, radius, spacing, type } from './tokens.js';
 // chamado dentro do .map() do componente pai (regra dos hooks).
 function HScrollTab({ item, active, activeRef, dragRef, onSelect, instanceId }) {
   const Icon = item.icon;
+  // Aba só com ícone (sem label nem contador): chip compacto, sem o gap e o
+  // <span> vazio que alargavam o botão.
+  const iconOnly = Icon && !item.label && item.count == null;
   const tapHandlers = useTapHandler(() => {
     // Preserva a checagem de arrasto de mouse do scroller horizontal (ver
     // useDragScroll.js) — o useTapHandler já ignora arrasto por toque via
@@ -30,7 +33,7 @@ function HScrollTab({ item, active, activeRef, dragRef, onSelect, instanceId }) 
         display: 'flex',
         alignItems: 'center',
         gap: spacing.gapSm,
-        padding: `${spacing.gapMd}px 16px`,
+        padding: `${spacing.gapMd}px ${iconOnly ? 14 : 16}px`,
         borderRadius: radius.chip,
         ...type.chip,
         cursor: 'pointer',
@@ -52,7 +55,7 @@ function HScrollTab({ item, active, activeRef, dragRef, onSelect, instanceId }) 
       )}
       {Icon && <Icon size={15} color={active ? color.white : (item.iconColor || color.mutedDeep)} style={{ position: 'relative' }} />}
       {item.emoji && <span style={{ position: 'relative' }}>{item.emoji}</span>}
-      <span style={{ position: 'relative' }}>{item.label}</span>
+      {!iconOnly && <span style={{ position: 'relative' }}>{item.label}</span>}
       {item.count != null && <span style={{ position: 'relative', opacity: 0.7 }}>({item.count})</span>}
     </div>
   );

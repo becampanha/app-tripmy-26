@@ -4,7 +4,7 @@ import { CloseIcon } from '@solar-icons/react/linear/close';
 import { CameraMinimalisticIcon } from '@solar-icons/react/linear/camera-minimalistic';
 import { useHidesTabBar } from '../hooks/useEditingState.js';
 import { fetchLinkImage } from '../api/itineraryApi.js';
-import { SHOPPING_CATEGORIES, shoppingItemQuantity } from '../data/shoppingCategories.js';
+import { SHOPPING_CATEGORIES, shoppingItemQuantity, shoppingUnitTax, shoppingUnitWithTax, FLORIDA_SALES_TAX_RATE } from '../data/shoppingCategories.js';
 import { FieldLabel, QuantityStepper, Select, Toggle, color, inputStyle, radius } from '../design-system/index.js';
 
 const LINK_DEBOUNCE_MS = 700;
@@ -13,7 +13,12 @@ const LINK_DEBOUNCE_MS = 700;
 // visual de RecommendationModal.jsx. `initialValues` presente = modo edição
 // (pré-preenche os campos); ausente = criação, categoria inicial vem de
 // `initialCategory` (a aba em que o usuário estava quando clicou "+").
-export default function ShoppingItemModal({ initialValues, initialCategory, onSubmit, onDelete, onClose }) {
+function formatUSD(value) {
+  return value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+export default function ShoppingItemModal({ initialValues, initialCategory, onSubmit, onDelete, onScanReceipt, onClose }) {
+  const receiptInputRef = useRef(null);
   const [category, setCategory] = useState(initialValues?.category || initialCategory || SHOPPING_CATEGORIES[0]);
   const [name, setName] = useState(initialValues?.name || '');
   const [brand, setBrand] = useState(initialValues?.brand || '');
@@ -164,6 +169,43 @@ export default function ShoppingItemModal({ initialValues, initialCategory, onSu
           </div>
         </div>
 
+        {!initialValues && onScanReceipt && (
+          <>
+            <input
+              ref={receiptInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              style={{ display: 'none' }}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (file) onScanReceipt(file);
+              }}
+            />
+            <div
+              onClick={() => receiptInputRef.current?.click()}
+              style={{
+                marginTop: 16,
+                padding: '12px 14px',
+                borderRadius: radius.button,
+                background: color.surfaceMuted,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+                color: color.dark,
+                fontSize: 13.5,
+                fontWeight: 800,
+                cursor: 'pointer',
+              }}
+            >
+              <CameraMinimalisticIcon size={18} color={color.dark} />
+              Escanear nota fiscal
+            </div>
+          </>
+        )}
+
         <div style={{ marginTop: 18 }}>
           <FieldLabel>Categoria</FieldLabel>
           <div style={{ marginTop: 5 }}>
@@ -207,15 +249,34 @@ export default function ShoppingItemModal({ initialValues, initialCategory, onSu
               style={{ ...inputStyle, marginTop: 5 }}
             />
           </div>
-          <div style={{ flex: 2 }}>
-            <FieldLabel>Link de referência (opcional)</FieldLabel>
+          <div style={{ flex: 1 }}>
+            <FieldLabel>Imposto ({(FLORIDA_SALES_TAX_RATE * 100).toFixed(1)}%)</FieldLabel>
             <input
-              value={link}
-              onChange={(e) => setLink(e.target.value)}
-              placeholder="https://..."
-              style={{ ...inputStyle, marginTop: 5 }}
+              value={formatUSD(shoppingUnitTax(Number(price)))}
+              readOnly
+              tabIndex={-1}
+              style={{ ...inputStyle, marginTop: 5, background: color.surfaceMuted, color: color.muted }}
             />
           </div>
+          <div style={{ flex: 1 }}>
+            <FieldLabel>Total c/ imposto</FieldLabel>
+            <input
+              value={formatUSD(shoppingUnitWithTax(Number(price)))}
+              readOnly
+              tabIndex={-1}
+              style={{ ...inputStyle, marginTop: 5, background: color.surfaceMuted, color: color.muted, fontWeight: 800 }}
+            />
+          </div>
+        </div>
+
+        <div style={{ marginTop: 14 }}>
+          <FieldLabel>Link de referência (opcional)</FieldLabel>
+          <input
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+            placeholder="https://..."
+            style={{ ...inputStyle, marginTop: 5 }}
+          />
         </div>
 
         <div style={{ marginTop: 14 }}>
@@ -224,7 +285,7 @@ export default function ShoppingItemModal({ initialValues, initialCategory, onSu
             <QuantityStepper value={quantity} onChange={setQuantity} />
             {quantity > 1 && price !== '' && Number(price) > 0 && (
               <div style={{ color: color.muted, fontSize: 12.5, fontWeight: 700 }}>
-                Total: US$ {(Number(price) * quantity).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                Total: US$ {formatUSD(shoppingUnitWithTax(Number(price)) * quantity)}
               </div>
             )}
           </div>

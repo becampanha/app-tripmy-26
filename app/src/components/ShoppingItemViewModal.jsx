@@ -2,7 +2,7 @@ import { motion } from 'motion/react';
 import { PenIcon } from '@solar-icons/react/linear/pen';
 import { CloseIcon } from '@solar-icons/react/linear/close';
 import { LinkMinimalisticIcon } from '@solar-icons/react/linear/link-minimalistic';
-import { SHOPPING_CATEGORY_ICON, shoppingItemQuantity, shoppingItemTotal } from '../data/shoppingCategories.js';
+import { SHOPPING_CATEGORY_ICON, FLORIDA_SALES_TAX_RATE, shoppingUnitTax, shoppingUnitWithTax, shoppingItemQuantity, shoppingItemTotal } from '../data/shoppingCategories.js';
 import { IconButton, Toggle, color, radius, spacing } from '../design-system/index.js';
 
 function formatUSD(value) {
@@ -117,9 +117,14 @@ export default function ShoppingItemViewModal({ item, onEdit, onClose, onToggleP
               </div>
               {shoppingItemQuantity(item) > 1 && (
                 <div style={{ color: color.muted, fontSize: 12.5, fontWeight: 600, marginTop: 1 }}>
-                  {shoppingItemQuantity(item)} unidades · US$ {formatUSD(item.price)} cada
+                  {shoppingItemQuantity(item)} unidades · US$ {formatUSD(shoppingUnitWithTax(item.price))} cada
                 </div>
               )}
+              <div style={{ color: color.muted, fontSize: 12.5, fontWeight: 600, marginTop: 1 }}>
+                Valor: US$ {formatUSD(item.price * shoppingItemQuantity(item))}
+                {' · '}
+                Taxa: US$ {formatUSD(shoppingUnitTax(item.price) * shoppingItemQuantity(item))} ({(FLORIDA_SALES_TAX_RATE * 100).toFixed(1)}%)
+              </div>
             </div>
           )}
 

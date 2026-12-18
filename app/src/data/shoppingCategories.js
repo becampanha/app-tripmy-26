@@ -5,13 +5,22 @@ import { GiftIcon } from '@solar-icons/react/bold/gift';
 import { PerfumeIcon } from '@solar-icons/react/bold/perfume';
 import { Home2Icon } from '@solar-icons/react/bold/home-2';
 import { Widget2Icon } from '@solar-icons/react/bold/widget-2';
+import { GlassesIcon } from '@solar-icons/react/bold/glasses';
+import { MedicalKitIcon } from '@solar-icons/react/bold/medical-kit';
+import { DonutIcon } from '@solar-icons/react/bold/donut';
+import { BagHeartIcon } from '@solar-icons/react/bold/bag-heart';
+import { BasketballIcon } from '@solar-icons/react/bold/basketball';
 
 // Categorias fixas de compras — escolhidas no momento de criar/editar um
 // item (ver ShoppingItemModal.jsx); cada uma vira uma aba na tela de
 // Compras (ver ShoppingScreen.jsx). Lista fechada por decisão de produto:
 // mais simples que deixar cada viajante criar suas próprias categorias, e
 // cobre os casos mais prováveis de compra de viagem a Orlando.
-export const SHOPPING_CATEGORIES = ['Vestuário', 'Calçados', 'Eletrônicos', 'Brinquedos', 'Beleza', 'Casa', 'Outros'];
+export const SHOPPING_CATEGORIES = ['Vestuário', 'Calçados', 'Acessórios', 'Eletrônicos', 'Brinquedos', 'Beleza', 'Saúde', 'Casa', 'Alimentos', 'Presentes', 'Esportes', 'Outros'];
+
+// Abas que todo viajante já tem por padrão, antes de configurar as suas
+// (botão "+" da tela de Compras, ver ShoppingScreen.jsx).
+export const DEFAULT_SHOPPING_TABS = ['Vestuário', 'Outros'];;
 
 // Ícone de cada categoria — usado na aba de Resumo (ver ShoppingScreen.jsx),
 // que mostra só o ícone (sem o nome) pra ocupar menos espaço na fileira de
@@ -24,6 +33,11 @@ export const SHOPPING_CATEGORY_ICON = {
   'Brinquedos': GiftIcon,
   'Beleza': PerfumeIcon,
   'Casa': Home2Icon,
+  'Acessórios': GlassesIcon,
+  'Saúde': MedicalKitIcon,
+  'Alimentos': DonutIcon,
+  'Presentes': BagHeartIcon,
+  'Esportes': BasketballIcon,
   'Outros': Widget2Icon,
 };
 
@@ -33,8 +47,21 @@ export function shoppingItemQuantity(item) {
   return item.quantity > 0 ? item.quantity : 1;
 }
 
-// Valor total de um item: `price` é o valor UNITÁRIO, então multiplica pela
-// quantidade. Item sem preço conta 0 nos totais.
+// Imposto sobre vendas da Flórida pago no checkout: 6% estadual + 0.5% do
+// condado de Orange (Orlando).
+export const FLORIDA_SALES_TAX_RATE = 0.065;
+
+// `price` é o valor UNITÁRIO SEM imposto (o que se digita na edição). Em todo
+// lugar que mostra valor/soma, usar os helpers abaixo, que já incluem o imposto.
+export function shoppingUnitTax(price) {
+  return (price || 0) * FLORIDA_SALES_TAX_RATE;
+}
+export function shoppingUnitWithTax(price) {
+  return (price || 0) * (1 + FLORIDA_SALES_TAX_RATE);
+}
+
+// Valor total de um item COM imposto (unitário com imposto × quantidade).
+// Item sem preço conta 0 nos totais.
 export function shoppingItemTotal(item) {
-  return (item.price || 0) * shoppingItemQuantity(item);
+  return shoppingUnitWithTax(item.price) * shoppingItemQuantity(item);
 }

@@ -261,6 +261,35 @@ export function deleteShoppingItem(id) {
   return request(`/api/shopping?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
+export function fetchShoppingTabs(traveler) {
+  return request(`/api/shopping?action=tabs&traveler=${encodeURIComponent(traveler)}`);
+}
+
+export function setShoppingTab(traveler, category, enabled) {
+  return request('/api/shopping?action=tabs', {
+    method: 'PUT',
+    body: JSON.stringify({ traveler, category, enabled }),
+  });
+}
+
+export function scanReceipt(image) {
+  return request('/api/shopping?action=scanReceipt', {
+    method: 'POST',
+    body: JSON.stringify({ image }),
+  });
+}
+
+export function fetchShoppingBalance(traveler) {
+  return request(`/api/shopping?action=balance&traveler=${encodeURIComponent(traveler)}`);
+}
+
+export function saveShoppingBalance(traveler, balance) {
+  return request('/api/shopping?action=balance', {
+    method: 'PUT',
+    body: JSON.stringify({ traveler, balance }),
+  });
+}
+
 export function toggleShoppingItemPurchased(id, purchased) {
   return request(`/api/shopping?id=${encodeURIComponent(id)}&action=togglePurchased`, {
     method: 'PUT',

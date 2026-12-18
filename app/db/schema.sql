@@ -157,6 +157,20 @@ CREATE TABLE IF NOT EXISTS shopping_items (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Abas de categoria adicionadas manualmente em Compras (botão "+"), mesmo
+-- sem item ainda. Categorias com item aparecem como aba de qualquer forma.
+CREATE TABLE IF NOT EXISTS shopping_tabs (
+  traveler TEXT NOT NULL,
+  category TEXT NOT NULL,
+  PRIMARY KEY (traveler, category)
+);
+
+-- Saldo em dólar de cada viajante (card "Saldo" no Resumo de Compras).
+CREATE TABLE IF NOT EXISTS shopping_balances (
+  traveler TEXT PRIMARY KEY,
+  balance REAL NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_shopping_items_traveler ON shopping_items(traveler);
 
 -- Inscrições de Web Push (uma por navegador/dispositivo instalado como PWA).

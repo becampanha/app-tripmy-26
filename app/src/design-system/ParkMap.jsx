@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import useEmblaCarousel from 'embla-carousel-react';
 import { CloseIcon } from '@solar-icons/react/linear/close';
-import { RouteIcon } from '@solar-icons/react/bold/route';
+import { CheckCircleIcon } from '@solar-icons/react/bold/check-circle';
 import { GpsIcon } from '@solar-icons/react/bold/gps';
 import { MagnifierZoomInIcon } from '@solar-icons/react/bold/magnifier-zoom-in';
 import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right';
@@ -69,14 +69,12 @@ export default function ParkMap({ parks, selectedPark, onSelectPark, onClose, ge
   const mapRef = useRef(null);
   const markersRef = useRef(new Map());
   const myLocationMarkerRef = useRef(null);
-  const routeLayerRef = useRef(null);
-  const decoratorRef = useRef(null);
   const { ref: headerRef, height: headerHeight } = useElementHeight();
   const { position: myLocation, error: locationError } = useGeolocation();
   const [leaflet, setLeaflet] = useState(null);
-  const [decoratorReady, setDecoratorReady] = useState(false);
   const [selected, setSelected] = useState(null);
-  const [showRoute, setShowRoute] = useState(false);
+  // Filtro "só as do roteiro" (attraction.required = está escalada no Roteiro).
+  const [onlyItinerary, setOnlyItinerary] = useState(false);
   const selectingFromMapRef = useRef(false);
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: false, align: 'center', containScroll: 'trimSnaps' });
 
@@ -84,25 +82,18 @@ export default function ParkMap({ parks, selectedPark, onSelectPark, onClose, ge
   const { getLocation, loading, ready } = useAttractionLocations(park.id);
 
   const allAttractions = park.areas.flatMap((a) => a.attractions);
-  const pins = ready
+  const allPins = ready
     ? allAttractions
         .map((attraction) => ({ attraction, coords: getLocation(attraction.name) }))
         .filter((p) => p.coords)
     : [];
-
-  // Sequência sugerida (ver park_strategies.route), filtrada só para o que
-  // de fato tem coordenada — nomes que não casarem (mesmo problema de nomes
-  // compostos já visto na fila ao vivo) simplesmente ficam de fora da rota.
-  const routeCoords = ready && park.route
-    ? park.route.map((name) => getLocation(name)).filter(Boolean)
-    : [];
+  const pins = onlyItinerary ? allPins.filter((p) => p.attraction.required) : allPins;
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([import('leaflet'), import('leaflet-polylinedecorator')]).then(([mod]) => {
+    import('leaflet').then((mod) => {
       if (!cancelled) {
         setLeaflet(mod.default || mod);
-        setDecoratorReady(true);
       }
     });
     return () => {
@@ -230,54 +221,6 @@ export default function ParkMap({ parks, selectedPark, onSelectPark, onClose, ge
     }
   }, [selected, leaflet]);
 
-  // Desenha/remove a linha da rota sugerida + setas de direção conforme o
-  // toggle. leaflet-polylinedecorator estende L.Polyline por efeito
-  // colateral (não exporta nada próprio), por isso só precisa estar
-  // importado — não usamos o retorno do import. Linha reta entre os pontos:
-  // já tentamos seguir ruas reais via OSRM, mas o OpenStreetMap não tem as
-  // trilhas internas de parques privados mapeadas — o serviço só achava
-  // ruas de acesso/serviço nas redondezas, o que ficava pior que a reta
-  // (passava confiança de precisão que os dados não sustentam).
-  useEffect(() => {
-    if (!leaflet || !decoratorReady || !mapRef.current) return;
-    const map = mapRef.current;
-
-    if (routeLayerRef.current) {
-      routeLayerRef.current.forEach((layer) => map.removeLayer(layer));
-      routeLayerRef.current = null;
-    }
-    if (decoratorRef.current) {
-      map.removeLayer(decoratorRef.current);
-      decoratorRef.current = null;
-    }
-
-    if (!showRoute || routeCoords.length < 2) return;
-
-    const latLngs = routeCoords.map((c) => [c.lat, c.lng]);
-    const outline = leaflet
-      .polyline(latLngs, { color: '#fff', weight: 9, opacity: 1, lineCap: 'round', lineJoin: 'round' })
-      .addTo(map);
-    const line = leaflet
-      .polyline(latLngs, { color: color.dark, weight: 5, opacity: 1, lineCap: 'round', lineJoin: 'round' })
-      .addTo(map);
-    routeLayerRef.current = [outline, line];
-
-    decoratorRef.current = leaflet
-      .polylineDecorator(line, {
-        patterns: [
-          {
-            offset: '4%',
-            repeat: '10%',
-            symbol: leaflet.Symbol.arrowHead({
-              pixelSize: 10,
-              pathOptions: { color: '#fff', fillOpacity: 1, weight: 0 },
-            }),
-          },
-        ],
-      })
-      .addTo(map);
-  }, [showRoute, routeCoords.length, leaflet, decoratorReady]);
-
   // Entrar no mapa (ou trocar de parque pela navbar) sempre seleciona a
   // primeira atração automaticamente — o card inferior nunca deve aparecer
   // vazio/sem nada selecionado.
@@ -359,7 +302,7 @@ export default function ParkMap({ parks, selectedPark, onSelectPark, onClose, ge
             fontWeight: 600,
           }}
         >
-          Não encontramos a localização das atrações deste parque.
+          {allPins.length === 0 ? 'Não encontramos a localização das atrações deste parque.' : 'Nenhuma atração deste parque está no roteiro.'}
         </div>
       )}
 
@@ -433,9 +376,12 @@ export default function ParkMap({ parks, selectedPark, onSelectPark, onClose, ge
         </div>
       )}
 
-      {routeCoords.length >= 2 && (
+      {ready && (
         <div
-          onClick={() => setShowRoute((v) => !v)}
+          onClick={() => setOnlyItinerary((v) => !v)}
+          role="button"
+          aria-pressed={onlyItinerary}
+          aria-label="Mostrar só atrações do roteiro"
           style={{
             position: 'absolute',
             top: headerHeight + 62,
@@ -444,18 +390,18 @@ export default function ParkMap({ parks, selectedPark, onSelectPark, onClose, ge
             width: 38,
             height: 38,
             borderRadius: 13,
-            background: showRoute ? color.dark : 'rgba(255,255,255,0.85)',
+            background: onlyItinerary ? color.dark : 'rgba(255,255,255,0.85)',
             backdropFilter: 'blur(10px)',
             WebkitBackdropFilter: 'blur(10px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             cursor: 'pointer',
-            border: showRoute ? 'none' : `1px solid ${color.border}`,
+            border: onlyItinerary ? 'none' : `1px solid ${color.border}`,
             boxShadow: '0 2px 10px rgba(28,26,23,0.15)',
           }}
         >
-          <RouteIcon size={18} color={showRoute ? '#fff' : color.dark} />
+          <CheckCircleIcon size={18} color={onlyItinerary ? color.success : color.dark} />
         </div>
       )}
 

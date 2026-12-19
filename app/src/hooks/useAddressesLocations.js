@@ -39,7 +39,7 @@ async function geocodeInBatches(addresses, onBatchDone) {
     const batch = addresses.slice(i, i + BATCH_SIZE);
     const results = await Promise.all(
       batch.map((address) =>
-        fetch(`/api/places/google?action=geocode&address=${encodeURIComponent(address)}`)
+        fetch(`/api/places/google?action=geocode&address=${encodeURIComponent(address)}`, { signal: AbortSignal.timeout(12000) })
           .then((res) => (res.ok ? res.json() : null))
           .then((coords) => ({ address, coords }))
           .catch(() => ({ address, coords: null }))

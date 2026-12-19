@@ -5,6 +5,7 @@ import useEmblaCarousel from 'embla-carousel-react';
 import { CloseIcon } from '@solar-icons/react/linear/close';
 import { GpsIcon } from '@solar-icons/react/bold/gps';
 import { GlobeIcon } from '@solar-icons/react/bold/globe';
+import { CheckCircleIcon } from '@solar-icons/react/bold/check-circle';
 import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right';
 import { MagnifierZoomInIcon } from '@solar-icons/react/bold/magnifier-zoom-in';
 import PlaceCard from './PlaceCard.jsx';
@@ -15,7 +16,8 @@ import { useElementHeight } from '../hooks/useElementHeight.js';
 import { useGeolocation } from '../hooks/useGeolocation.js';
 import { useHidesTabBar } from '../hooks/useEditingState.js';
 import { usePlacesInItinerary } from '../hooks/usePlacesInItinerary.js';
-import { FixedHeader, HScrollTabs, MapCardButton, color, shellMaxWidth, spacing, type } from '../design-system/index.js';
+import { subcategoriesFor } from '../data/subcategories.js';
+import { FixedHeader, HScrollTabs, FilterMenu, MapCardButton, color, shellMaxWidth, spacing, type } from '../design-system/index.js';
 
 const CATEGORIES = ['Restaurante', 'Mercado', 'Centros', 'Outlets', 'Shopping', 'Loja', 'Parque', 'Hotel', 'Aeroporto', 'Outro'];
 
@@ -48,15 +50,26 @@ function escapeHtml(str) {
 
 // Mesmo balão de pino do DayMap.jsx (fundo claro/escuro conforme seleção,
 // seta embaixo) — aqui o texto é o nome do lugar.
-function pinElement({ label, isSelected }) {
+function pinElement({ label, isSelected, photo, inItinerary }) {
   const bg = isSelected ? color.dark : '#fff';
   const fg = isSelected ? '#fff' : color.dark;
   const arrowColor = isSelected ? color.dark : '#fff';
   const wrapper = document.createElement('div');
   wrapper.style.cssText = 'position:relative;display:flex;flex-direction:column;align-items:center;';
+  // Miniatura acima do nome (só se o lugar tem foto) e check verde no canto
+  // quando está no roteiro — mesmo selo do pino das Atrações.
+  const thumb = photo
+    ? `<img src="${escapeHtml(photo)}" alt="" loading="lazy" style="display:block;width:100%;height:62px;object-fit:cover;border-radius:7px;margin:0 0 4px;background:#eee9df;" />`
+    : '';
+  const checkBadge = inItinerary
+    ? `<div style="position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:8px;background:${color.success};border:2px solid #fff;display:flex;align-items:center;justify-content:center;">
+         <svg width="8" height="8" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+       </div>`
+    : '';
   wrapper.innerHTML = `
-    <div style="padding:4px 9px;border-radius:10px;background:${bg};box-shadow:0 2px 6px rgba(28,26,23,0.3);white-space:nowrap;font:700 11px/1.3 'Nunito', system-ui, sans-serif;color:${fg};">
-      ${escapeHtml(label)}
+    <div style="position:relative;padding:${photo ? '4px 4px 5px' : '4px 9px'};${photo ? 'width:100px;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;' : 'white-space:nowrap;'}border-radius:10px;background:${bg};box-shadow:0 2px 6px rgba(28,26,23,0.3);font:700 11px/1.3 'Nunito', system-ui, sans-serif;color:${fg};">
+      ${thumb}<div style="${photo ? 'padding:0 3px;text-align:center;' : ''}">${escapeHtml(label)}</div>
+      ${checkBadge}
     </div>
     <div style="width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:6px solid ${arrowColor};margin-top:-1px;"></div>
   `;
@@ -80,6 +93,8 @@ export default function PlacesMap({ places, onClose }) {
   const { position: myLocation, error: locationError } = useGeolocation();
   const placesInItinerary = usePlacesInItinerary();
   const [category, setCategory] = useState(CATEGORIES[0]);
+  const [subcategory, setSubcategory] = useState('');
+  const [onlyInItinerary, setOnlyInItinerary] = useState(false);
   const [selected, setSelected] = useState(null);
   const [satellite, setSatellite] = useState(false);
   // Troca de slide pelo carrossel (arrastar) e troca por clique no pino do
@@ -88,7 +103,15 @@ export default function PlacesMap({ places, onClose }) {
   const selectingFromMapRef = useRef(false);
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: false, align: 'center', containScroll: 'trimSnaps' });
 
-  const placesInCategory = places.filter((p) => p.category === category);
+  const subcategoryOptions = subcategoriesFor(category);
+  // Mesmos filtros da lista de Lugares (roteiro + área), mas independentes
+  // dela. A área é por categoria: zera ao trocar de aba (ver onSelect).
+  const placesInCategory = places.filter(
+    (p) =>
+      p.category === category &&
+      (!subcategory || p.subcategory === subcategory) &&
+      (!onlyInItinerary || (placesInItinerary && placesInItinerary.has(p.id)))
+  );
   const uniqueAddresses = [...new Set(placesInCategory.filter((p) => p.address).map((p) => p.address))];
   const { byAddress, loading } = useAddressesLocations(uniqueAddresses);
 
@@ -96,7 +119,13 @@ export default function PlacesMap({ places, onClose }) {
     .map((place) => ({ place, coords: byAddress.get(place.address) }))
     .filter((p) => p.coords);
 
-  const ready = !loading;
+  // Pinos já resolvidos aparecem sem esperar os 100+ endereços restantes
+  // terminarem de geocodificar (ou travarem numa rede ruim).
+  const ready = !loading || pins.length > 0;
+  const filterSummary = subcategory || 'Todas as áreas';
+  // Chave do conjunto de pinos: filtrar pode trocar os lugares mantendo a
+  // mesma quantidade, e só pins.length não refaria o mapa nesse caso.
+  const pinsKey = pins.map((p) => p.place.id).join(',');
 
   const countByCategory = {};
   for (const p of places) countByCategory[p.category] = (countByCategory[p.category] || 0) + 1;
@@ -126,7 +155,7 @@ export default function PlacesMap({ places, onClose }) {
     emblaApi.on('select', onSelect);
     return () => emblaApi.off('select', onSelect);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [emblaApi, pins.length]);
+  }, [emblaApi, pinsKey]);
 
   // Clicar um pino no mapa faz o carrossel pular pro card correspondente,
   // sem animação de arrasto (jump: true) — já que o usuário não arrastou.
@@ -205,7 +234,7 @@ export default function PlacesMap({ places, onClose }) {
         marker = new AdvancedMarker({
           map,
           position: { lat: pin.coords.lat, lng: pin.coords.lng },
-          content: pinElement({ label: pin.place.name, isSelected: false }),
+          content: pinElement({ label: pin.place.name, isSelected: false, photo: pin.place.photo, inItinerary: placesInItinerary?.has(pin.place.id) }),
           collisionBehavior: googleMaps.CollisionBehavior.REQUIRED,
         });
         marker.addListener('click', () => selectPinRef.current(pin));
@@ -213,7 +242,7 @@ export default function PlacesMap({ places, onClose }) {
         marker = new googleMaps.Marker({ map, position: { lat: pin.coords.lat, lng: pin.coords.lng }, title: pin.place.name });
         marker.addListener('click', () => selectPinRef.current(pin));
       }
-      markersRef.current.set(pin.place.id, { marker, label: pin.place.name, usesAdvanced: !!AdvancedMarker });
+      markersRef.current.set(pin.place.id, { marker, label: pin.place.name, photo: pin.place.photo, inItinerary: !!placesInItinerary?.has(pin.place.id), usesAdvanced: !!AdvancedMarker });
     }
 
     return () => {
@@ -225,12 +254,12 @@ export default function PlacesMap({ places, onClose }) {
       mapRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [googleMaps, category, pins.length, !!myLocation]);
+  }, [googleMaps, category, pinsKey, !!myLocation, !!placesInItinerary]);
 
   useEffect(() => {
     if (!mapRef.current) return;
     mapRef.current.setMapTypeId(satellite ? 'hybrid' : 'roadmap');
-  }, [satellite, category, pins.length]);
+  }, [satellite, category, pinsKey]);
 
   // Redesenha só o pino selecionado (fundo preto) e o anterior (de volta ao
   // branco) — mesmo princípio do DayMap.
@@ -238,7 +267,7 @@ export default function PlacesMap({ places, onClose }) {
     for (const [id, entry] of markersRef.current) {
       if (!entry.usesAdvanced) continue;
       const isSelected = selected?.place.id === id;
-      entry.marker.content = pinElement({ label: entry.label, isSelected });
+      entry.marker.content = pinElement({ label: entry.label, isSelected, photo: entry.photo, inItinerary: entry.inItinerary });
     }
   }, [selected]);
 
@@ -250,7 +279,7 @@ export default function PlacesMap({ places, onClose }) {
     setSelected(pins[0] || null);
     emblaApi?.reInit();
     emblaApi?.scrollTo(0, true);
-  }, [category, pins.length, emblaApi]);
+  }, [category, pinsKey, emblaApi]);
 
   return (
     <div
@@ -317,7 +346,7 @@ export default function PlacesMap({ places, onClose }) {
               fontWeight: 600,
             }}
           >
-            Não encontramos a localização dos lugares desta categoria.
+            {onlyInItinerary || subcategory ? 'Nenhum lugar com esses filtros.' : 'Não encontramos a localização dos lugares desta categoria.'}
           </div>
         )}
 
@@ -347,12 +376,38 @@ export default function PlacesMap({ places, onClose }) {
             <HScrollTabs
               items={tabItems}
               activeKey={category}
-              onSelect={setCategory}
+              onSelect={(cat) => {
+                setCategory(cat);
+                setSubcategory('');
+              }}
               instanceId="places-map"
               style={{ marginTop: 0, padding: `0 ${spacing.screenGutter}px` }}
             />
           }
         />
+
+        {/* Filtro flutuante no canto superior esquerdo, mesmo "andar" dos botões
+            de GPS/satélite, mostrando por escrito o que está filtrado. */}
+        {subcategoryOptions.length > 0 && (
+        <div style={{ position: 'absolute', top: headerHeight + 16, left: 18, zIndex: 9 }}>
+          <FilterMenu
+            align="left"
+            active={!!subcategory}
+            label={filterSummary}
+            areaLabel="Filtrar por área"
+            areaOptions={subcategoryOptions}
+            areaValue={subcategory}
+            onAreaChange={setSubcategory}
+            buttonStyle={{
+              background: subcategory ? color.dark : 'rgba(255,255,255,0.85)',
+              backdropFilter: 'blur(10px)',
+              WebkitBackdropFilter: 'blur(10px)',
+              border: subcategory ? 'none' : `1px solid ${color.border}`,
+              boxShadow: '0 2px 10px rgba(28,26,23,0.15)',
+            }}
+          />
+        </div>
+        )}
 
         {ready && (myLocation || locationError) && (
           <div
@@ -411,6 +466,33 @@ export default function PlacesMap({ places, onClose }) {
           }}
         >
           <GlobeIcon size={18} color={satellite ? '#fff' : color.dark} />
+        </div>
+
+        <div
+          onClick={() => setOnlyInItinerary((v) => !v)}
+          role="button"
+          aria-pressed={onlyInItinerary}
+          aria-label="Mostrar só lugares do roteiro"
+          style={{
+            position: 'absolute',
+            top: headerHeight + 108,
+            right: 18,
+            zIndex: 8,
+            width: 38,
+            height: 38,
+            borderRadius: 13,
+            background: onlyInItinerary ? color.dark : 'rgba(255,255,255,0.85)',
+            backdropFilter: 'blur(10px)',
+            WebkitBackdropFilter: 'blur(10px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+            border: onlyInItinerary ? 'none' : `1px solid ${color.border}`,
+            boxShadow: '0 2px 10px rgba(28,26,23,0.15)',
+          }}
+        >
+          <CheckCircleIcon size={18} color={onlyInItinerary ? color.success : color.dark} />
         </div>
 
         {selected && (

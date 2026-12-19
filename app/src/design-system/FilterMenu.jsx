@@ -21,6 +21,7 @@ export default function FilterMenu({
   areaOptions = [], // [{ value, label }] ou string[]
   areaValue,
   onAreaChange,
+  label, // texto ao lado do ícone (ex: resumo do que está filtrando) — sem ele o botão é só o ícone quadrado
   buttonStyle,
   align = 'right',
 }) {
@@ -47,7 +48,7 @@ export default function FilterMenu({
         style={{
           position: 'relative',
           flex: 'none',
-          width: 38,
+          ...(label ? { padding: '0 13px', gap: 8, maxWidth: 230 } : { width: 38 }),
           height: 38,
           display: 'flex',
           alignItems: 'center',
@@ -59,7 +60,12 @@ export default function FilterMenu({
           ...buttonStyle,
         }}
       >
-        <FilterIcon size={17} color={active ? color.white : color.dark} />
+        <FilterIcon size={17} color={active ? color.white : color.dark} style={{ flex: 'none' }} />
+        {label && (
+          <span style={{ color: active ? color.white : color.dark, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', ...type.input, fontWeight: 700 }}>
+            {label}
+          </span>
+        )}
       </div>
 
       <AnimatePresence>

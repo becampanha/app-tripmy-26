@@ -27,7 +27,7 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'POST') {
-    const { dayId, time, title, subtitle, address, placeId, attractionId, type, parentActivityId } = req.body || {};
+    const { dayId, time, title, subtitle, address, placeId, attractionId, photo, type, parentActivityId } = req.body || {};
     if (!dayId) {
       return res.status(400).json({ error: 'dayId é obrigatório' });
     }
@@ -55,8 +55,8 @@ export default async function handler(req, res) {
     // Lugar e atração são mutuamente exclusivos — vincular um implica
     // deixar o outro vazio, nunca os dois ao mesmo tempo (ver ActivityItem.jsx).
     const [row] = await sql.query(
-      `INSERT INTO activities (day_id, time, title, subtitle, address, place_id, attraction_id, sort_order, type, parent_activity_id)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
+      `INSERT INTO activities (day_id, time, title, subtitle, address, place_id, attraction_id, sort_order, type, parent_activity_id, photo)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
       [
         dayId,
         activityType === 'itinerary_item' ? '' : (time || ''),
@@ -68,6 +68,7 @@ export default async function handler(req, res) {
         next_order,
         activityType,
         parentActivityId || null,
+        photo || null,
       ]
     );
 

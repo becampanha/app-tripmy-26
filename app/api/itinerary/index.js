@@ -77,7 +77,7 @@ export default async function handler(req, res) {
       SELECT
         d.id AS day_id, d.date, d.weekday, d.theme, d.sort_order AS day_sort_order,
         a.id AS activity_id, a.time, a.title, a.subtitle, a.address, a.sort_order AS activity_sort_order,
-        a.type AS activity_type, a.parent_activity_id,
+        a.type AS activity_type, a.parent_activity_id, a.photo AS activity_photo,
         p.id AS place_id, p.name AS place_name, p.category AS place_category, p.tag AS place_tag,
         p.address AS place_address, p.rating AS place_rating, p.google_maps_uri AS place_google_maps_uri,
         p.photo AS place_photo, p.dish_photos AS place_dish_photos, p.cost AS place_cost,
@@ -120,6 +120,7 @@ export default async function handler(req, res) {
           title: row.title,
           subtitle: row.subtitle,
           address: row.address,
+          photo: row.activity_photo || null,
           place: mapPlace(row),
           attraction: mapAttraction(row),
         };

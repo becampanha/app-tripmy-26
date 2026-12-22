@@ -32,7 +32,7 @@ function DayRowSkeleton() {
 // chamado dentro do .map() do componente pai (regra dos hooks).
 function DayRow({ day, i, weather, isPicked, activityCount, editing, togglePick, navigate }) {
   const tapHandlers = useTapHandler(
-    editing ? () => togglePick(day.id) : () => navigate('/', { state: { selectedDay: i } })
+    editing ? () => togglePick(day.id) : () => navigate('/', { state: { selectedDay: i, selectedDayNonce: Date.now() } })
   );
 
   return (
@@ -110,6 +110,7 @@ function DayRow({ day, i, weather, isPicked, activityCount, editing, togglePick,
           <span style={{ fontSize: 15 }}>{weatherEmoji(weather.code)}</span>
           <span style={{ color: color.muted, fontSize: 12.5, fontWeight: 600 }}>
             {Math.round(weather.min)}°–{Math.round(weather.max)}°
+            {weather.isHistoricalAverage && <span style={{ color: '#c9c2b6' }}> (méd.)</span>}
           </span>
         </div>
       )}

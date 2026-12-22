@@ -5,6 +5,7 @@ import { HamburgerMenuIcon } from '@solar-icons/react/linear/hamburger-menu';
 import { AltArrowUpIcon } from '@solar-icons/react/linear/alt-arrow-up';
 import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down';
 import { CalendarAddIcon } from '@solar-icons/react/linear/calendar-add';
+import { CopyIcon } from '@solar-icons/react/linear/copy';
 import { PointOnMapIcon } from '@solar-icons/react/linear/point-on-map';
 import { FerrisWheelIcon } from '@solar-icons/react/bold/ferris-wheel';
 import { CloseIcon } from '@solar-icons/react/linear/close';
@@ -12,6 +13,7 @@ import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right';
 import { ClockCircleIcon } from '@solar-icons/react/bold/clock-circle';
 import { FieldLabel, inputStyle, color, radius, type } from '../design-system/index.js';
 import { useTapHandler } from '../hooks/useTapHandler.js';
+import ActivityPhotoField, { activityDisplayPhoto } from './ActivityPhotoField.jsx';
 
 export default function ActivityItem({
   activity,
@@ -23,10 +25,12 @@ export default function ActivityItem({
   onUnlinkPlace,
   onSelectAttraction,
   onUnlinkAttraction,
+  onEditPhoto,
   onDelete,
   onMoveUp,
   onMoveDown,
   onMoveToDay,
+  onDuplicate,
   isFirst,
   isLast,
   footer,
@@ -35,6 +39,7 @@ export default function ActivityItem({
   style,
 }) {
   const { place, attraction } = activity;
+  const displayPhoto = activityDisplayPhoto(activity);
   const navigate = useNavigate();
   const clickable = !editing && (!!place || !!attraction) && !disableNavigate;
   const dragControls = useDragControls();
@@ -202,6 +207,15 @@ export default function ActivityItem({
                 </div>
               )}
             </div>
+
+            {onEditPhoto && (
+              <div>
+                <FieldLabel>Imagem (opcional)</FieldLabel>
+                <div style={{ marginTop: 5 }}>
+                  <ActivityPhotoField photo={activity.photo} onChange={onEditPhoto} />
+                </div>
+              </div>
+            )}
           </div>
         ) : (
           <>
@@ -243,9 +257,9 @@ export default function ActivityItem({
               )}
             </div>
 
-            {(place || attraction) && (
+            {(place || attraction || displayPhoto) && (
               <div
-                className={(place || attraction).photo ? 'allow-native-touch' : undefined}
+                className={displayPhoto ? 'allow-native-touch' : undefined}
                 style={{
                   position: 'relative',
                   flex: 'none',
@@ -257,9 +271,9 @@ export default function ActivityItem({
                   background: color.imagePlaceholder,
                 }}
               >
-                {(place || attraction).photo && (
+                {displayPhoto && (
                   <img
-                    src={(place || attraction).photo}
+                    src={displayPhoto}
                     alt=""
                     style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
                   />
@@ -298,6 +312,11 @@ export default function ActivityItem({
           {onMoveToDay && (
             <button type="button" onClick={onMoveToDay} style={{ border: 0, background: 'none', padding: 2, cursor: 'pointer' }}>
               <CalendarAddIcon size={16} color={color.dark} />
+            </button>
+          )}
+          {onDuplicate && (
+            <button type="button" aria-label="Duplicar" title="Duplicar" onClick={onDuplicate} style={{ border: 0, background: 'none', padding: 2, cursor: 'pointer' }}>
+              <CopyIcon size={16} color={color.dark} />
             </button>
           )}
           <button type="button" onClick={onDelete} style={{ border: 0, background: 'none', padding: 2, cursor: 'pointer' }}>

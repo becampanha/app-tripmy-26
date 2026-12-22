@@ -30,6 +30,49 @@ async function fetchForecast(lat, lng, dateStr) {
   };
 }
 
+// Próximos ~7 dias: previsão do NWS (serviço meteorológico oficial dos EUA,
+// grátis e sem chave; é a base que os sites americanos usam). Só as
+// temperaturas vêm daqui, em °C: o NWS devolve °F e texto em inglês, e o
+// ícone do tempo continua vindo do Open-Meteo (WMO code). Máxima = período
+// do dia; mínima = período da noite que começa nesse dia (como nos sites).
+const NWS_HEADERS = { 'User-Agent': 'family-trip-app', Accept: 'application/geo+json' };
+const nwsCache = new Map(); // "lat,lng" -> { at, promise } (várias datas pedem a mesma previsão ao mesmo tempo)
+const NWS_TTL_MS = 30 * 60 * 1000;
+
+async function loadNwsPeriods(lat, lng) {
+  const point = await fetch(`https://api.weather.gov/points/${Number(lat).toFixed(4)},${Number(lng).toFixed(4)}`, {
+    headers: NWS_HEADERS,
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!point.ok) throw new Error(`NWS points ${point.status}`);
+  const forecastUrl = (await point.json()).properties?.forecast;
+  if (!forecastUrl) throw new Error('NWS sem URL de previsão');
+  const fc = await fetch(forecastUrl, { headers: NWS_HEADERS, signal: AbortSignal.timeout(8000) });
+  if (!fc.ok) throw new Error(`NWS forecast ${fc.status}`);
+  return (await fc.json()).properties?.periods || [];
+}
+
+function getNwsPeriods(lat, lng) {
+  const key = `${Number(lat).toFixed(2)},${Number(lng).toFixed(2)}`;
+  const hit = nwsCache.get(key);
+  if (hit && Date.now() - hit.at < NWS_TTL_MS) return hit.promise;
+  const promise = loadNwsPeriods(lat, lng);
+  nwsCache.set(key, { at: Date.now(), promise });
+  promise.catch(() => nwsCache.delete(key));
+  return promise;
+}
+
+const toCelsius = (t, unit) => Math.round(((unit === 'F' ? (t - 32) * 5 / 9 : t)) * 10) / 10;
+
+async function fetchNwsTemps(lat, lng, dateStr) {
+  const periods = await getNwsPeriods(lat, lng);
+  const mine = periods.filter((p) => String(p.startTime).slice(0, 10) === dateStr);
+  const day = mine.find((p) => p.isDaytime);
+  const night = mine.find((p) => !p.isDaytime);
+  if (!day || !night) return null;
+  return { max: toCelsius(day.temperature, day.temperatureUnit), min: toCelsius(night.temperature, night.temperatureUnit) };
+}
+
 async function fetchHistoricalYear(lat, lng, year, month, day) {
   const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
   const url = `https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lng}&start_date=${dateStr}&end_date=${dateStr}&daily=temperature_2m_max,temperature_2m_min,weathercode&timezone=auto`;
@@ -162,6 +205,12 @@ export default async function handler(req, res) {
     if (diffDays >= 0 && diffDays <= FORECAST_WINDOW_DAYS) {
       const forecast = await fetchForecast(lat, lng, date);
       if (forecast) {
+        // Perto o bastante pro NWS cobrir: usa as temperaturas dele (se falhar
+        // ou não cobrir o dia, fica o Open-Meteo, que já está em `forecast`).
+        if (diffDays <= 6) {
+          const nws = await fetchNwsTemps(lat, lng, date).catch(() => null);
+          if (nws) return res.status(200).json({ ...forecast, ...nws, isHistoricalAverage: false, source: 'nws' });
+        }
         return res.status(200).json({ ...forecast, isHistoricalAverage: false });
       }
     }

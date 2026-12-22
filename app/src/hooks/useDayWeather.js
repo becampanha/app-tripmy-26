@@ -68,7 +68,7 @@ async function resolveCoords(dayAddress) {
 }
 
 async function resolveWeather(isoDate, coords) {
-  const cacheKey = `weather:${isoDate}:${coords.lat.toFixed(2)},${coords.lng.toFixed(2)}`;
+  const cacheKey = `weather:v2:${isoDate}:${coords.lat.toFixed(2)},${coords.lng.toFixed(2)}`;
   const cached = cacheGet(cacheKey);
   if (cached) return cached;
 
@@ -99,7 +99,7 @@ function readCachedWeatherByDay(days) {
     const address = firstAddress(day);
     const coords = address ? cacheGet(`geo:${address}`) : ORLANDO;
     if (!coords) return;
-    const weather = cacheGet(`weather:${isoDates[i]}:${coords.lat.toFixed(2)},${coords.lng.toFixed(2)}`);
+    const weather = cacheGet(`weather:v2:${isoDates[i]}:${coords.lat.toFixed(2)},${coords.lng.toFixed(2)}`);
     if (weather) result[day.id] = weather;
   });
   return result;

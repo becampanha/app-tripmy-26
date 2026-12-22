@@ -30,7 +30,7 @@ import { FixedHeader, PullToRefreshIndicator, Skeleton, ItineraryAddButton, colo
 import { STAGGER_CONTAINER, STAGGER_ITEM } from '../design-system/motionPresets.js';
 import { useStaggerKey } from '../hooks/useActiveScreen.js';
 
-const EDITABLE_FIELDS = ['time', 'title', 'subtitle', 'placeId', 'attractionId'];
+const EDITABLE_FIELDS = ['time', 'title', 'subtitle', 'placeId', 'attractionId', 'photo'];
 
 function activityFields(act) {
   return {
@@ -42,6 +42,7 @@ function activityFields(act) {
     place: act.place || null,
     attractionId: act.attraction ? act.attraction.id : null,
     attraction: act.attraction || null,
+    photo: act.photo || null,
     // Fase 3: card 'itinerary' ganha subitens no draft, mas ainda não são
     // editáveis por aqui — preserva o que já veio da API intacto, sem
     // achatar/perder (seriam sobrescritos ao reabrir o modo edição senão).
@@ -99,6 +100,20 @@ export default function ScheduleScreen() {
   const [selectedDay, setSelectedDay] = useState(
     () => location.state?.selectedDay ?? savedState.selectedDay ?? 1
   );
+  // A tela de Roteiro fica montada por baixo enquanto "Resumo do Roteiro" está
+  // aberta (ver App.jsx), então o useState acima só roda na 1ª montagem. Ao
+  // voltar de lá com um dia escolhido, o `location` novo chega por prop e
+  // precisa ser aplicado aqui. O nonce evita reaplicar o mesmo pedido em
+  // renders seguintes (ex: abrir o mapa copia o state e não deve resetar o
+  // dia que o usuário trocou depois).
+  const appliedDayNonceRef = useRef(location.state?.selectedDayNonce);
+  useEffect(() => {
+    const nonce = location.state?.selectedDayNonce;
+    if (nonce && nonce !== appliedDayNonceRef.current) {
+      appliedDayNonceRef.current = nonce;
+      setSelectedDay(location.state.selectedDay);
+    }
+  }, [location]);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [selectorFor, setSelectorFor] = useState(null); // activity id (ou id negativo temporário de item recém-criado) pedindo um lugar
@@ -201,6 +216,39 @@ export default function ScheduleScreen() {
     }));
   };
 
+  // Duplica um item (e, se for card de roteiro, todos os subitens) logo
+  // abaixo do original. Só mexe no rascunho: os ids novos são temporários
+  // (negativos) e o Salvar cria tudo no banco, igual a um item adicionado.
+  const handleDuplicate = (id) => {
+    setDraft((d) => {
+      const index = d.activities.findIndex((a) => a.id === id);
+      if (index === -1) return d;
+      const original = d.activities[index];
+      const copy = {
+        ...original,
+        id: nextDraftId--,
+        items: original.items ? original.items.map((sub) => ({ ...sub, id: nextDraftId-- })) : undefined,
+      };
+      const activities = d.activities.slice();
+      activities.splice(index + 1, 0, copy);
+      return { ...d, activities };
+    });
+  };
+
+  const handleDuplicateSubItem = (cardId, subItemId) => {
+    setDraft((d) => ({
+      ...d,
+      activities: d.activities.map((a) => {
+        if (a.id !== cardId) return a;
+        const index = a.items.findIndex((sub) => sub.id === subItemId);
+        if (index === -1) return a;
+        const items = a.items.slice();
+        items.splice(index + 1, 0, { ...a.items[index], id: nextDraftId-- });
+        return { ...a, items };
+      }),
+    }));
+  };
+
   const handleDelete = (id) => {
     setDraft((d) => ({ ...d, activities: d.activities.filter((a) => a.id !== id) }));
   };
@@ -250,7 +298,7 @@ export default function ScheduleScreen() {
 
   const handleAddActivity = (atIndex) => {
     const id = nextDraftId--;
-    const newActivity = { id, type: 'simple', time: '', title: '', subtitle: '', placeId: null, place: null, attractionId: null, attraction: null };
+    const newActivity = { id, type: 'simple', time: '', title: '', subtitle: '', placeId: null, place: null, attractionId: null, attraction: null, photo: null };
     setDraft((d) => {
       const activities = d.activities.slice();
       const insertAt = atIndex === undefined ? activities.length : atIndex;
@@ -262,7 +310,7 @@ export default function ScheduleScreen() {
   // Mesmo padrão de handleAddActivity, mas type:'itinerary' e items: [].
   const handleAddItineraryCard = (atIndex) => {
     const id = nextDraftId--;
-    const newCard = { id, type: 'itinerary', time: '', title: '', subtitle: '', placeId: null, place: null, attractionId: null, attraction: null, items: [] };
+    const newCard = { id, type: 'itinerary', time: '', title: '', subtitle: '', placeId: null, place: null, attractionId: null, attraction: null, photo: null, items: [] };
     setDraft((d) => {
       const activities = d.activities.slice();
       const insertAt = atIndex === undefined ? activities.length : atIndex;
@@ -288,7 +336,7 @@ export default function ScheduleScreen() {
 
   const handleAddSubItem = (cardId, atIndex) => {
     const id = nextDraftId--;
-    const newSubItem = { id, type: 'itinerary_item', time: '', title: '', subtitle: '', placeId: null, place: null, attractionId: null, attraction: null };
+    const newSubItem = { id, type: 'itinerary_item', time: '', title: '', subtitle: '', placeId: null, place: null, attractionId: null, attraction: null, photo: null };
     setDraft((d) => ({
       ...d,
       activities: d.activities.map((a) => {
@@ -399,6 +447,7 @@ export default function ScheduleScreen() {
             subtitle: act.subtitle,
             placeId: act.placeId,
             attractionId: act.attractionId,
+            photo: act.photo,
           });
         }
       }
@@ -417,6 +466,7 @@ export default function ScheduleScreen() {
             subtitle: act.subtitle,
             placeId: act.placeId,
             attractionId: act.attractionId,
+            photo: act.photo,
           });
           idMap[act.id] = created.id;
         }
@@ -454,6 +504,7 @@ export default function ScheduleScreen() {
               subtitle: sub.subtitle,
               placeId: sub.placeId,
               attractionId: sub.attractionId,
+              photo: sub.photo,
             });
           }
         }
@@ -469,6 +520,7 @@ export default function ScheduleScreen() {
               subtitle: sub.subtitle,
               placeId: sub.placeId,
               attractionId: sub.attractionId,
+              photo: sub.photo,
             });
             subItemIdMap[sub.id] = created.id;
           }
@@ -695,8 +747,10 @@ export default function ScheduleScreen() {
                       onUnlinkPlace={() => handleUnlinkPlace(act.id)}
                       onSelectAttraction={() => setAttractionSelectorFor(act.id)}
                       onUnlinkAttraction={() => handleUnlinkAttraction(act.id)}
+                      onEditPhoto={(photo) => patchDraftActivity(act.id, { photo })}
                       onDelete={() => handleDelete(act.id)}
                       onMoveToDay={act.id > 0 ? () => setMovingActivity(act) : undefined}
+                      onDuplicate={() => handleDuplicate(act.id)}
                       onAddSubItem={(atIndex) => handleAddSubItem(act.id, atIndex)}
                       onReorderSubItems={(items) => handleReorderSubItems(act.id, items)}
                       onEditSubItemTime={(subId, time) => patchDraftSubItem(act.id, subId, { time })}
@@ -706,7 +760,9 @@ export default function ScheduleScreen() {
                       onUnlinkSubItemPlace={(subId) => handleUnlinkSubItemPlace(act.id, subId)}
                       onSelectSubItemAttraction={(subId) => setAttractionSelectorFor({ cardId: act.id, subItemId: subId })}
                       onUnlinkSubItemAttraction={(subId) => handleUnlinkSubItemAttraction(act.id, subId)}
+                      onEditSubItemPhoto={(subId, photo) => patchDraftSubItem(act.id, subId, { photo })}
                       onDeleteSubItem={(subId) => handleDeleteSubItem(act.id, subId)}
+                      onDuplicateSubItem={(subId) => handleDuplicateSubItem(act.id, subId)}
                       onMoveSubItemUp={(index) => handleMoveSubItem(act.id, index, -1)}
                       onMoveSubItemDown={(index) => handleMoveSubItem(act.id, index, 1)}
                     />
@@ -733,10 +789,12 @@ export default function ScheduleScreen() {
                   onUnlinkPlace={() => handleUnlinkPlace(act.id)}
                   onSelectAttraction={() => setAttractionSelectorFor(act.id)}
                   onUnlinkAttraction={() => handleUnlinkAttraction(act.id)}
+                  onEditPhoto={(photo) => patchDraftActivity(act.id, { photo })}
                   onDelete={() => handleDelete(act.id)}
                   onMoveUp={() => handleMove(i, -1)}
                   onMoveDown={() => handleMove(i, 1)}
                   onMoveToDay={act.id > 0 ? () => setMovingActivity(act) : undefined}
+                  onDuplicate={() => handleDuplicate(act.id)}
                   footer={
                     <>
                       <div style={{ marginBottom: 10 }}>

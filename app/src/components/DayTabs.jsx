@@ -4,6 +4,11 @@ import { useDragScroll } from '../hooks/useDragScroll.js';
 import { useTapHandler } from '../hooks/useTapHandler.js';
 import { color } from '../design-system/index.js';
 
+function todayDDMM() {
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', day: '2-digit', month: '2-digit' }).format(new Date());
+  return parts; // "26/12"
+}
+
 const bubbleBase = {
   flex: 'none',
   display: 'flex',
@@ -21,7 +26,7 @@ const bubbleBase = {
 
 // Separado do DayTabs porque useTapHandler é um hook — não pode ser chamado
 // dentro do .map() do componente pai (regra dos hooks).
-function DayTab({ day, active, activeRef, dragRef, onSelect, instanceId }) {
+function DayTab({ day, active, isToday, isPast, activeRef, dragRef, onSelect, instanceId }) {
   const tapHandlers = useTapHandler(() => {
     if (!dragRef.current || !dragRef.current.moved) onSelect();
   });
@@ -36,6 +41,7 @@ function DayTab({ day, active, activeRef, dragRef, onSelect, instanceId }) {
         ...bubbleBase,
         position: 'relative',
         background: active ? undefined : color.surfaceMuted,
+        opacity: isPast ? 0.45 : 1,
       }}
     >
       {active && (
@@ -60,6 +66,25 @@ function DayTab({ day, active, activeRef, dragRef, onSelect, instanceId }) {
       <div style={{ position: 'relative', fontSize: 16, fontWeight: 800, color: active ? color.white : color.dark }}>
         {day.date.split('/')[0]}
       </div>
+      {/* Bolinha de "hoje", estilo badge de notificação do iOS (mesmo vermelho
+          do ponto de resposta nova do assistente). Fica metade para fora do
+          canto da aba; o scroller ganha 5px de respiro no topo (ver DayTabs)
+          porque o overflow horizontal cortaria a parte de cima. */}
+      {isToday && (
+        <div
+          aria-label="Hoje"
+          style={{
+            position: 'absolute',
+            top: 0,
+            right: 0,
+            width: 10,
+            height: 10,
+            borderRadius: 5,
+            background: color.danger,
+            boxShadow: '0 0 0 2px #fff',
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -88,6 +113,8 @@ export default function DayTabs({ days, selected, onSelect, style, instanceId = 
     activeRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [selected]);
 
+  const todayIndex = days ? days.findIndex((d) => d.date.startsWith(todayDDMM())) : -1;
+
   if (!days) {
     return (
       <div style={{ display: 'flex', gap: 10, marginTop: 14, padding: '2px 2px 6px', ...style }}>
@@ -115,6 +142,10 @@ export default function DayTabs({ days, selected, onSelect, style, instanceId = 
         cursor: 'grab',
         userSelect: 'none',
         ...style,
+        // Espaço no topo pra bolinha de "hoje" sair do contorno da aba sem ser
+        // cortada; compensado na margem pra não mexer na altura do conjunto.
+        paddingTop: 5,
+        marginTop: (typeof style?.marginTop === 'number' ? style.marginTop : 14) - 5,
       }}
     >
       {days.map((day, i) => (
@@ -122,6 +153,8 @@ export default function DayTabs({ days, selected, onSelect, style, instanceId = 
           key={day.date}
           day={day}
           active={i === selected}
+          isToday={i === todayIndex}
+          isPast={todayIndex > 0 && i < todayIndex}
           activeRef={activeRef}
           dragRef={dragRef}
           onSelect={() => onSelect(i)}

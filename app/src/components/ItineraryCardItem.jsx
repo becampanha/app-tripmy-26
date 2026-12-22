@@ -6,6 +6,7 @@ import { PointOnMapIcon } from '@solar-icons/react/linear/point-on-map';
 import { FerrisWheelIcon } from '@solar-icons/react/bold/ferris-wheel';
 import { CloseIcon } from '@solar-icons/react/linear/close';
 import { CalendarAddIcon } from '@solar-icons/react/linear/calendar-add';
+import { CopyIcon } from '@solar-icons/react/linear/copy';
 import { TrashBinTrashIcon } from '@solar-icons/react/linear/trash-bin-trash';
 import { HamburgerMenuIcon } from '@solar-icons/react/linear/hamburger-menu';
 import { AltArrowUpIcon } from '@solar-icons/react/linear/alt-arrow-up';
@@ -16,6 +17,7 @@ import { FieldLabel, inputStyle, color, radius, type } from '../design-system/in
 import { useTapHandler } from '../hooks/useTapHandler.js';
 import { useLiveQueueTimes } from '../hooks/useLiveQueueTimes.js';
 import { resolveParkName } from '../data/parkIcons.js';
+import ActivityPhotoField, { activityDisplayPhoto } from './ActivityPhotoField.jsx';
 
 // Subitem de um card "Roteiro" — sempre numerado (1, 2, 3...), mesmo visual
 // de número já usado em AttractionsItineraryScreen.jsx (círculo
@@ -38,12 +40,15 @@ function ItinerarySubItem({
   onUnlinkPlace,
   onSelectAttraction,
   onUnlinkAttraction,
+  onEditPhoto,
+  onDuplicate,
   onDelete,
   onMoveUp,
   onMoveDown,
 }) {
   const navigate = useNavigate();
   const { place, attraction } = subItem;
+  const displayPhoto = activityDisplayPhoto(subItem);
   const clickable = !editing && (!!place || !!attraction);
   const tapHandlers = useTapHandler(
     clickable ? () => navigate(place ? `/lugares/${place.id}` : `/atracoes/${attraction.id}`) : null
@@ -158,6 +163,12 @@ function ItinerarySubItem({
               </div>
             </div>
           )}
+
+          {onEditPhoto && (
+            <div>
+              <ActivityPhotoField compact photo={subItem.photo} onChange={onEditPhoto} />
+            </div>
+          )}
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: 'none' }}>
@@ -167,6 +178,11 @@ function ItinerarySubItem({
           <button type="button" onClick={onMoveDown} disabled={isLast} style={{ border: 0, background: 'none', padding: 2, cursor: isLast ? 'default' : 'pointer', opacity: isLast ? 0.3 : 1 }}>
             <AltArrowDownIcon size={14} color={color.dark} />
           </button>
+          {onDuplicate && (
+            <button type="button" aria-label="Duplicar" title="Duplicar" onClick={onDuplicate} style={{ border: 0, background: 'none', padding: 2, cursor: 'pointer' }}>
+              <CopyIcon size={14} color={color.dark} />
+            </button>
+          )}
           <button type="button" onClick={onDelete} style={{ border: 0, background: 'none', padding: 2, cursor: 'pointer' }}>
             <TrashBinTrashIcon size={14} color={color.danger} />
           </button>
@@ -237,9 +253,9 @@ function ItinerarySubItem({
         )}
       </div>
 
-      {(place || attraction) && (
+      {(place || attraction || displayPhoto) && (
         <div
-          className={(place || attraction).photo ? 'allow-native-touch' : undefined}
+          className={displayPhoto ? 'allow-native-touch' : undefined}
           style={{
             position: 'relative',
             flex: 'none',
@@ -251,9 +267,9 @@ function ItinerarySubItem({
             background: color.imagePlaceholder,
           }}
         >
-          {(place || attraction).photo && (
+          {displayPhoto && (
             <img
-              src={(place || attraction).photo}
+              src={displayPhoto}
               alt=""
               style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
             />
@@ -282,8 +298,10 @@ export default function ItineraryCardItem({
   onUnlinkPlace,
   onSelectAttraction,
   onUnlinkAttraction,
+  onEditPhoto,
   onDelete,
   onMoveToDay,
+  onDuplicate,
   onAddSubItem,
   onReorderSubItems,
   onEditSubItemTime,
@@ -293,13 +311,16 @@ export default function ItineraryCardItem({
   onUnlinkSubItemPlace,
   onSelectSubItemAttraction,
   onUnlinkSubItemAttraction,
+  onEditSubItemPhoto,
   onDeleteSubItem,
+  onDuplicateSubItem,
   onMoveSubItemUp,
   onMoveSubItemDown,
   onDragHandlePointerDown,
 }) {
   const navigate = useNavigate();
   const { place, attraction } = activity;
+  const displayPhoto = activityDisplayPhoto(activity);
   const items = activity.items || [];
   const { getLiveQueue, getLiveStatus } = useLiveQueueTimes();
   const clickable = !editing && (!!place || !!attraction);
@@ -447,6 +468,15 @@ export default function ItineraryCardItem({
                 </div>
               )}
             </div>
+
+            {onEditPhoto && (
+              <div>
+                <FieldLabel>Imagem (opcional)</FieldLabel>
+                <div style={{ marginTop: 5 }}>
+                  <ActivityPhotoField photo={activity.photo} onChange={onEditPhoto} />
+                </div>
+              </div>
+            )}
           </div>
         ) : (
           <div style={{ display: 'flex', gap: 12, alignItems: 'stretch' }}>
@@ -494,9 +524,9 @@ export default function ItineraryCardItem({
               )}
             </div>
 
-            {(place || attraction) && (
+            {(place || attraction || displayPhoto) && (
               <div
-                className={(place || attraction).photo ? 'allow-native-touch' : undefined}
+                className={displayPhoto ? 'allow-native-touch' : undefined}
                 style={{
                   position: 'relative',
                   flex: 'none',
@@ -508,9 +538,9 @@ export default function ItineraryCardItem({
                   background: color.imagePlaceholder,
                 }}
               >
-                {(place || attraction).photo && (
+                {displayPhoto && (
                   <img
-                    src={(place || attraction).photo}
+                    src={displayPhoto}
                     alt=""
                     style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
                   />
@@ -541,6 +571,8 @@ export default function ItineraryCardItem({
                     onUnlinkPlace={() => onUnlinkSubItemPlace(subItem.id)}
                     onSelectAttraction={() => onSelectSubItemAttraction(subItem.id)}
                     onUnlinkAttraction={() => onUnlinkSubItemAttraction(subItem.id)}
+                    onEditPhoto={(photo) => onEditSubItemPhoto(subItem.id, photo)}
+                    onDuplicate={() => onDuplicateSubItem(subItem.id)}
                     onDelete={() => onDeleteSubItem(subItem.id)}
                     onMoveUp={() => onMoveSubItemUp(index)}
                     onMoveDown={() => onMoveSubItemDown(index)}
@@ -637,6 +669,11 @@ export default function ItineraryCardItem({
           {onMoveToDay && (
             <button type="button" onClick={onMoveToDay} style={{ border: 0, background: 'none', padding: 2, cursor: 'pointer' }}>
               <CalendarAddIcon size={16} color={color.dark} />
+            </button>
+          )}
+          {onDuplicate && (
+            <button type="button" aria-label="Duplicar" title="Duplicar" onClick={onDuplicate} style={{ border: 0, background: 'none', padding: 2, cursor: 'pointer' }}>
+              <CopyIcon size={16} color={color.dark} />
             </button>
           )}
           <button type="button" onClick={onDelete} style={{ border: 0, background: 'none', padding: 2, cursor: 'pointer' }}>

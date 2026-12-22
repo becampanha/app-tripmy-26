@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import useEmblaCarousel from 'embla-carousel-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, Reorder } from 'motion/react';
 import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left';
 import { PenIcon } from '@solar-icons/react/linear/pen';
 import { CloseIcon } from '@solar-icons/react/linear/close';
@@ -35,6 +35,7 @@ import { usePlaceOccurrences } from '../hooks/usePlaceOccurrences.js';
 import { usePlaceRecommendations } from '../hooks/usePlaceRecommendations.js';
 import { showToast, showErrorToast } from '../hooks/useToast.js';
 import { subcategoriesFor } from '../data/subcategories.js';
+import { suggestFromGoogle } from '../utils/placeSuggestions.js';
 import { tagOptionsFor } from '../data/placeTagOptions.js';
 import { getCachedPlaces, setCachedPlaces, getCachedPlace, setCachedPlace } from '../hooks/usePlacesScreenState.js';
 import { DAY_KEYS, DAY_LABELS, emptySchedule, summarizeSchedule, allDaysList } from '../data/hoursSchedule.js';
@@ -86,7 +87,7 @@ function GoogleSearchPanel({ onSelect }) {
     if (importingId) return;
     setImportingId(place.id);
     try {
-      const photos = await importGooglePlacePhotos(place.id).catch(() => ({ photo: null, dishPhotos: [], recommendation: null, hoursSchedule: null }));
+      const photos = await importGooglePlacePhotos(place.id).catch(() => ({ photo: null, dishPhotos: [], recommendation: null, hoursSchedule: null, signals: null }));
       onSelect({
         id: place.id,
         name: place.displayName?.text || '',
@@ -96,6 +97,7 @@ function GoogleSearchPanel({ onSelect }) {
         dishPhotos: photos.dishPhotos || [],
         recommendation: photos.recommendation,
         hoursSchedule: photos.hoursSchedule || null,
+        signals: photos.signals || null,
       });
     } finally {
       setImportingId(null);
@@ -484,24 +486,60 @@ export default function PlaceDetailScreen() {
     }
   };
 
+  // A lista de fotos do lugar é única: a primeira é a foto principal (fachada,
+  // `photo`), as demais vão em `dishPhotos`. Reordenar, adicionar e remover
+  // sempre regravam as duas colunas juntas a partir dessa lista.
+  const persistPhotos = async (next) => {
+    const photo = next[0] || null;
+    const rest = next.slice(1);
+    if (isNew) {
+      setNewPlacePhotos((p) => ({ ...p, photo, dishPhotos: rest }));
+      return;
+    }
+    await patchPlace({ photo, dishPhotos: rest });
+  };
+
   const handleAddDishPhoto = async (file) => {
     if (!file) return;
     try {
       const { url } = await uploadPlacePhoto(file);
-      await patchPlace({ dishPhotos: [...dishPhotos, url] });
+      await persistPhotos([...allPhotos, url]);
       showToast('Foto adicionada com sucesso');
     } catch (err) {
       showErrorToast(err, 'Não foi possível adicionar a foto.');
     }
   };
 
-  const handleRemoveDishPhoto = async (index) => {
-    const next = dishPhotos.filter((_, i) => i !== index);
+  const handleRemovePhoto = async (index) => {
     try {
-      await patchPlace({ dishPhotos: next });
+      await persistPhotos(allPhotos.filter((_, i) => i !== index));
       showToast('Foto removida');
     } catch (err) {
       showErrorToast(err, 'Não foi possível remover a foto.');
+    }
+  };
+
+  // Ordem provisória enquanto a foto é arrastada; só grava ao soltar.
+  const [photoOrder, setPhotoOrder] = useState(null);
+  const photoOrderRef = useRef(null);
+  const handlePhotosReorder = (next) => {
+    photoOrderRef.current = next;
+    setPhotoOrder(next);
+  };
+  const handlePhotosDragEnd = async () => {
+    const next = photoOrderRef.current;
+    photoOrderRef.current = null;
+    if (!next || next.join('|') === allPhotos.join('|')) {
+      setPhotoOrder(null);
+      return;
+    }
+    try {
+      await persistPhotos(next);
+      if (next[0] !== allPhotos[0]) showToast('Foto principal atualizada');
+    } catch (err) {
+      showErrorToast(err, 'Não foi possível reordenar as fotos.');
+    } finally {
+      setPhotoOrder(null);
     }
   };
 
@@ -510,17 +548,21 @@ export default function PlaceDetailScreen() {
   // Maps), com categoria em branco para o usuário decidir.
   const handleGooglePick = (picked) => {
     setNewPlacePhotos({ id: picked.id, photo: picked.photo, dishPhotos: picked.dishPhotos });
+    // Categoria, tag, área, custo médio e link do menu já vêm sugeridos a
+    // partir dos dados do Google (ver placeSuggestions.js) — tudo editável.
+    const suggested = suggestFromGoogle(picked);
     const snapshot = {
       name: picked.name,
-      category: '',
-      subcategory: '',
-      tag: '',
+      category: suggested.category || '',
+      subcategory: suggested.subcategory || '',
+      tag: suggested.tag || '',
       address: picked.address,
-      cost: '',
+      cost: suggested.cost || '',
       hours: '',
       hoursSchedule: picked.hoursSchedule || null,
       recommendation: picked.recommendation || '',
       googleMapsUri: picked.googleMapsUri,
+      menuUri: suggested.menuUri || '',
     };
     originalRef.current = snapshot;
     setDraft({ ...snapshot });
@@ -643,7 +685,7 @@ export default function PlaceDetailScreen() {
   const headerScale = 1 + pullDistance / HEADER_HEIGHT;
 
   return (
-    <div ref={rootRef} style={{ position: 'relative', width: '100%', minHeight: '100dvh', background: '#fff', boxSizing: 'border-box', paddingBottom: 40 }}>
+    <div ref={rootRef} style={{ position: 'relative', width: '100%', minHeight: '100dvh', background: '#fff', boxSizing: 'border-box', paddingBottom: editing ? 130 : 40 }}>
       {/* Foto fixa atrás do conteúdo (efeito parallax): não rola junto com a
           página — o card de informações desliza por cima dela conforme o
           usuário arrasta a tela pra cima. opacity animada por fora (Motion)
@@ -842,7 +884,7 @@ export default function PlaceDetailScreen() {
                     placeholder={draft.category ? 'Selecione' : 'Escolha a categoria'}
                     value={draft.tag || ''}
                     onChange={setDraftField('tag')}
-                    options={tagOptionsFor(draft.category)}
+                    options={draft.tag && !tagOptionsFor(draft.category).includes(draft.tag) ? [...tagOptionsFor(draft.category), draft.tag] : tagOptionsFor(draft.category)}
                     fullWidth
                   />
                 </div>
@@ -889,33 +931,56 @@ export default function PlaceDetailScreen() {
 
             <div>
               <FieldLabel>Fotos do lugar</FieldLabel>
-              <div style={{ display: 'flex', gap: spacing.gapLg, marginTop: 6, flexWrap: 'wrap' }}>
-                {dishPhotos.map((src, i) => (
-                  <div key={i} style={{ position: 'relative', width: 72, height: 72, flex: 'none' }}>
-                    <div style={{ width: '100%', height: '100%', borderRadius: 14, overflow: 'hidden', background: '#eee9df' }}>
-                      <img src={src} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                    </div>
-                    <div
-                      onClick={() => handleRemoveDishPhoto(i)}
-                      style={{
-                        position: 'absolute',
-                        top: -6,
-                        right: -6,
-                        width: 22,
-                        height: 22,
-                        borderRadius: 11,
-                        background: '#b3453f',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        cursor: 'pointer',
-                        boxShadow: '0 2px 6px rgba(0,0,0,0.25)',
-                      }}
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: spacing.gapLg, margin: '2px -8px 0', padding: '8px 8px 2px', overflowX: 'auto' }}>
+                <Reorder.Group
+                  as="div"
+                  axis="x"
+                  values={photoOrder ?? allPhotos}
+                  onReorder={handlePhotosReorder}
+                  style={{ display: 'flex', gap: spacing.gapLg, flex: 'none' }}
+                >
+                  {(photoOrder ?? allPhotos).map((src, i) => (
+                    <Reorder.Item
+                      as="div"
+                      key={src}
+                      value={src}
+                      onDragEnd={handlePhotosDragEnd}
+                      style={{ position: 'relative', width: 72, flex: 'none', cursor: 'grab' }}
                     >
-                      <CloseIcon size={12} color="#fff" />
-                    </div>
-                  </div>
-                ))}
+                      <div style={{ position: 'relative', width: 72, height: 72 }}>
+                        <div style={{ width: '100%', height: '100%', borderRadius: 14, overflow: 'hidden', background: '#eee9df', outline: i === 0 ? '2px solid #1c1a17' : 'none', outlineOffset: -2 }}>
+                          <img src={src} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', pointerEvents: 'none' }} />
+                        </div>
+                        <div
+                          role="button"
+                          aria-label="Remover foto"
+                          onClick={() => handleRemovePhoto(allPhotos.indexOf(src))}
+                          style={{
+                            position: 'absolute',
+                            top: -6,
+                            right: -6,
+                            width: 22,
+                            height: 22,
+                            borderRadius: 11,
+                            background: '#b3453f',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            cursor: 'pointer',
+                            boxShadow: '0 2px 6px rgba(0,0,0,0.25)',
+                          }}
+                        >
+                          <CloseIcon size={12} color="#fff" />
+                        </div>
+                      </div>
+                      {i === 0 && (
+                        <div style={{ marginTop: 5, color: '#1c1a17', fontSize: 11, fontWeight: 700, textAlign: 'center', whiteSpace: 'nowrap' }}>
+                          Foto principal
+                        </div>
+                      )}
+                    </Reorder.Item>
+                  ))}
+                </Reorder.Group>
 
                 <label
                   style={{
@@ -939,6 +1004,11 @@ export default function PlaceDetailScreen() {
                   />
                 </label>
               </div>
+              {allPhotos.length > 1 && (
+                <div style={{ marginTop: 6, color: '#9a9186', fontSize: 11.5, fontWeight: 600 }}>
+                  Arraste para reordenar. A primeira vira a foto principal.
+                </div>
+              )}
             </div>
 
             <div>

@@ -266,7 +266,7 @@ async function importPhotos(req, res, apiKey) {
     method: 'GET',
     headers: {
       'X-Goog-Api-Key': apiKey,
-      'X-Goog-FieldMask': 'photos,editorialSummary,regularOpeningHours',
+      'X-Goog-FieldMask': 'photos,editorialSummary,regularOpeningHours,types,primaryType,primaryTypeDisplayName,priceLevel,priceRange,websiteUri,location,addressComponents,generativeSummary',
     },
   });
 
@@ -276,11 +276,12 @@ async function importPhotos(req, res, apiKey) {
   }
 
   const detailsData = await detailsResponse.json();
-  const recommendation = detailsData.editorialSummary?.text || null;
+  const recommendation = detailsData.editorialSummary?.text || detailsData.generativeSummary?.overview?.text || null;
   const hoursSchedule = periodsToHoursSchedule(detailsData.regularOpeningHours?.periods);
+  const signals = buildSignals(detailsData);
   const photoRefs = (detailsData.photos || []).slice(0, 3);
   if (photoRefs.length === 0) {
-    return res.status(200).json({ photo: null, dishPhotos: [], recommendation, hoursSchedule });
+    return res.status(200).json({ photo: null, dishPhotos: [], recommendation, hoursSchedule, signals });
   }
 
   const uploaded = [];
@@ -306,7 +307,41 @@ async function importPhotos(req, res, apiKey) {
     dishPhotos: uploaded.slice(1),
     recommendation,
     hoursSchedule,
+    signals,
   });
+}
+
+// Sinais crus do Google que o front usa pra sugerir categoria/tag/área/custo/
+// link do menu ao importar um lugar (ver src/utils/placeSuggestions.js). A
+// Places API não tem campo de "menu": o site do estabelecimento é o mais
+// próximo (sem parâmetros de rastreamento).
+function buildSignals(d) {
+  const units = (m) => (m && m.units !== undefined ? Number(m.units) : null);
+  let websiteUri = d.websiteUri || null;
+  if (websiteUri) {
+    try {
+      const u = new URL(websiteUri);
+      for (const k of [...u.searchParams.keys()]) {
+        if (k.startsWith('utm_') || k === 'y_source') u.searchParams.delete(k);
+      }
+      websiteUri = u.toString();
+    } catch { /* mantém como veio */ }
+  }
+  return {
+    types: d.types || [],
+    primaryType: d.primaryType || null,
+    primaryTypeDisplayName: d.primaryTypeDisplayName?.text || null,
+    priceLevel: d.priceLevel || null,
+    priceMin: units(d.priceRange?.startPrice),
+    priceMax: units(d.priceRange?.endPrice),
+    websiteUri,
+    // Resumo do lugar (editorial ou, na falta, o gerado pelo Google): serve de
+    // pista pra tag (ex: "burgers") e de recomendação quando não há editorial.
+    summary: d.editorialSummary?.text || d.generativeSummary?.overview?.text || null,
+    lat: d.location?.latitude ?? null,
+    lng: d.location?.longitude ?? null,
+    locality: (d.addressComponents || []).find((c) => (c.types || []).includes('locality'))?.longText || null,
+  };
 }
 
 // Busca o `websiteUri` de um lugar — usado como aproximação do link do

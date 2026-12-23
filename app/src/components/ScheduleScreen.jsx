@@ -508,6 +508,7 @@ export default function ScheduleScreen() {
               placeId: sub.placeId,
               attractionId: sub.attractionId,
               photo: sub.photo,
+              icon: sub.icon,
             });
           }
         }
@@ -524,6 +525,7 @@ export default function ScheduleScreen() {
               placeId: sub.placeId,
               attractionId: sub.attractionId,
               photo: sub.photo,
+              icon: sub.icon,
             });
             subItemIdMap[sub.id] = created.id;
           }
@@ -765,6 +767,7 @@ export default function ScheduleScreen() {
                       onSelectSubItemAttraction={(subId) => setAttractionSelectorFor({ cardId: act.id, subItemId: subId })}
                       onUnlinkSubItemAttraction={(subId) => handleUnlinkSubItemAttraction(act.id, subId)}
                       onEditSubItemPhoto={(subId, photo) => patchDraftSubItem(act.id, subId, { photo })}
+                      onEditSubItemIcon={(subId, icon) => patchDraftSubItem(act.id, subId, { icon })}
                       onDeleteSubItem={(subId) => handleDeleteSubItem(act.id, subId)}
                       onDuplicateSubItem={(subId) => handleDuplicateSubItem(act.id, subId)}
                       onMoveSubItemUp={(index) => handleMoveSubItem(act.id, index, -1)}

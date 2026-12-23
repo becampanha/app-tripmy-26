@@ -19,6 +19,7 @@ import { BuildingsIcon } from '@solar-icons/react/bold/buildings';
 import { MedicalKitIcon } from '@solar-icons/react/bold/medical-kit';
 import { MoonSleepIcon } from '@solar-icons/react/bold/moon-sleep';
 import { AlarmPlayIcon } from '@solar-icons/react/bold/alarm-play';
+import { DangerCircleIcon } from '@solar-icons/react/bold/danger-circle';
 
 // Ícones que podem ser vinculados ao título de um item do Roteiro
 // (activities.icon guarda a `key`). A ordem é a da grade do seletor; os 3
@@ -46,6 +47,7 @@ export const ACTIVITY_ICONS = [
   { key: 'predio', label: 'Prédio', Icon: BuildingsIcon },
   { key: 'saude', label: 'Saúde', Icon: MedicalKitIcon },
   { key: 'alarme', label: 'Alarme', Icon: AlarmPlayIcon },
+  { key: 'alerta', label: 'Alerta', Icon: DangerCircleIcon },
 ];
 
 const BY_KEY = new Map(ACTIVITY_ICONS.map((i) => [i.key, i]));

@@ -43,6 +43,7 @@ function ItinerarySubItem({
   onSelectAttraction,
   onUnlinkAttraction,
   onEditPhoto,
+  onEditIcon,
   onDuplicate,
   onDelete,
   onMoveUp,
@@ -50,6 +51,7 @@ function ItinerarySubItem({
 }) {
   const navigate = useNavigate();
   const { place, attraction } = subItem;
+  const subIcon = getActivityIcon(subItem.icon);
   const displayPhoto = activityDisplayPhoto(subItem);
   const clickable = !editing && (!!place || !!attraction);
   const tapHandlers = useTapHandler(
@@ -100,6 +102,7 @@ function ItinerarySubItem({
               placeholder="Horário"
               style={{ ...inputStyle, flex: 'none', width: 56, fontSize: 12, fontWeight: 700, textAlign: 'center' }}
             />
+            <ActivityIconPicker value={subItem.icon} onChange={onEditIcon} />
             <input
               value={subItem.title}
               onChange={(e) => onEditTitle(e.target.value)}
@@ -215,11 +218,14 @@ function ItinerarySubItem({
           </div>
         )}
         {subItem.title && (
-          <div style={{ color: color.dark, ...type.itemTitle, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: color.dark, ...type.itemTitle }}>
+            {subIcon && <subIcon.Icon size={type.itemTitle.fontSize} color={color.dark} style={{ flex: 'none' }} />}
+            <span style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {/* Numeração (1., 2., 3.) só no título: o item principal do card é o
                 título do Roteiro e os subitens são a lista, então a numeração
                 marca onde ela começa e termina. */}
             {index + 1}. {subItem.title}
+            </span>
           </div>
         )}
         {subItem.subtitle && (
@@ -318,6 +324,7 @@ export default function ItineraryCardItem({
   onSelectSubItemAttraction,
   onUnlinkSubItemAttraction,
   onEditSubItemPhoto,
+  onEditSubItemIcon,
   onDeleteSubItem,
   onDuplicateSubItem,
   onMoveSubItemUp,
@@ -585,6 +592,7 @@ export default function ItineraryCardItem({
                     onSelectAttraction={() => onSelectSubItemAttraction(subItem.id)}
                     onUnlinkAttraction={() => onUnlinkSubItemAttraction(subItem.id)}
                     onEditPhoto={(photo) => onEditSubItemPhoto(subItem.id, photo)}
+                    onEditIcon={(icon) => onEditSubItemIcon(subItem.id, icon)}
                     onDuplicate={() => onDuplicateSubItem(subItem.id)}
                     onDelete={() => onDeleteSubItem(subItem.id)}
                     onMoveUp={() => onMoveSubItemUp(index)}

@@ -60,6 +60,18 @@ export default function EditActionBar({ onCancel, onSave, saving }) {
         <span style={{ color: color.white, fontSize: 14, fontWeight: 700 }}>
           {saving ? 'Salvando...' : 'Salvar'}
         </span>
+        {saving && (
+          <div
+            style={{
+              width: 16,
+              height: 16,
+              borderRadius: 8,
+              border: '2px solid rgba(255,255,255,0.4)',
+              borderTopColor: color.white,
+              animation: 'spin 0.7s linear infinite',
+            }}
+          />
+        )}
       </div>
     </FloatingBar>
   );

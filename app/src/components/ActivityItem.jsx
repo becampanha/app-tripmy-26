@@ -14,6 +14,8 @@ import { ClockCircleIcon } from '@solar-icons/react/bold/clock-circle';
 import { FieldLabel, inputStyle, color, radius, type } from '../design-system/index.js';
 import { useTapHandler } from '../hooks/useTapHandler.js';
 import ActivityPhotoField, { activityDisplayPhoto } from './ActivityPhotoField.jsx';
+import ActivityIconPicker from './ActivityIconPicker.jsx';
+import { getActivityIcon } from '../data/activityIcons.js';
 
 export default function ActivityItem({
   activity,
@@ -26,6 +28,7 @@ export default function ActivityItem({
   onSelectAttraction,
   onUnlinkAttraction,
   onEditPhoto,
+  onEditIcon,
   onDelete,
   onMoveUp,
   onMoveDown,
@@ -40,6 +43,7 @@ export default function ActivityItem({
 }) {
   const { place, attraction } = activity;
   const displayPhoto = activityDisplayPhoto(activity);
+  const titleIcon = getActivityIcon(activity.icon);
   const navigate = useNavigate();
   const clickable = !editing && (!!place || !!attraction) && !disableNavigate;
   const dragControls = useDragControls();
@@ -96,12 +100,15 @@ export default function ActivityItem({
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div>
               <FieldLabel>Título</FieldLabel>
-              <input
-                value={activity.title}
-                onChange={(e) => onEditTitle(e.target.value)}
-                placeholder="Título"
-                style={{ ...inputStyle, marginTop: 3, fontSize: 14, fontWeight: 700 }}
-              />
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 3 }}>
+                {onEditIcon && <ActivityIconPicker value={activity.icon} onChange={onEditIcon} />}
+                <input
+                  value={activity.title}
+                  onChange={(e) => onEditTitle(e.target.value)}
+                  placeholder="Título"
+                  style={{ ...inputStyle, flex: 1, minWidth: 0, fontSize: 14, fontWeight: 700 }}
+                />
+              </div>
             </div>
 
             <div>
@@ -226,7 +233,10 @@ export default function ActivityItem({
                   {activity.time}
                 </div>
               )}
-              <div style={{ color: color.dark, ...type.itemTitle }}>{activity.title}</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: color.dark, ...type.itemTitle }}>
+                {titleIcon && <titleIcon.Icon size={type.itemTitle.fontSize} color={color.dark} style={{ flex: 'none' }} />}
+                <span style={{ minWidth: 0 }}>{activity.title}</span>
+              </div>
               {activity.subtitle && (
                 <div style={{ color: color.dark, ...type.paragraph, marginTop: 2 }}>
                   {activity.subtitle}

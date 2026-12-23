@@ -136,7 +136,6 @@ export default function DayTabs({ days, selected, onSelect, style, instanceId = 
         display: 'flex',
         gap: 10,
         overflowX: 'auto',
-        marginTop: 14,
         padding: '2px 2px 6px',
         WebkitOverflowScrolling: 'touch',
         cursor: 'grab',

@@ -13,6 +13,8 @@ import { AltArrowUpIcon } from '@solar-icons/react/linear/alt-arrow-up';
 import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down';
 import { AddIcon } from '@solar-icons/react/linear/add';
 import { MapIcon } from '@solar-icons/react/linear/map';
+import ActivityIconPicker from './ActivityIconPicker.jsx';
+import { getActivityIcon } from '../data/activityIcons.js';
 import { FieldLabel, inputStyle, color, radius, type } from '../design-system/index.js';
 import { useTapHandler } from '../hooks/useTapHandler.js';
 import { useLiveQueueTimes } from '../hooks/useLiveQueueTimes.js';
@@ -214,7 +216,10 @@ function ItinerarySubItem({
         )}
         {subItem.title && (
           <div style={{ color: color.dark, ...type.itemTitle, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {subItem.title}
+            {/* Numeração (1., 2., 3.) só no título: o item principal do card é o
+                título do Roteiro e os subitens são a lista, então a numeração
+                marca onde ela começa e termina. */}
+            {index + 1}. {subItem.title}
           </div>
         )}
         {subItem.subtitle && (
@@ -299,6 +304,7 @@ export default function ItineraryCardItem({
   onSelectAttraction,
   onUnlinkAttraction,
   onEditPhoto,
+  onEditIcon,
   onDelete,
   onMoveToDay,
   onDuplicate,
@@ -322,6 +328,7 @@ export default function ItineraryCardItem({
   const { place, attraction } = activity;
   const displayPhoto = activityDisplayPhoto(activity);
   const items = activity.items || [];
+  const cardIcon = getActivityIcon(activity.icon);
   const { getLiveQueue, getLiveStatus } = useLiveQueueTimes();
   const clickable = !editing && (!!place || !!attraction);
   const tapHandlers = useTapHandler(
@@ -356,12 +363,15 @@ export default function ItineraryCardItem({
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <FieldLabel>Título</FieldLabel>
-                <input
-                  value={activity.title}
-                  onChange={(e) => onEditTitle(e.target.value)}
-                  placeholder="Título do roteiro"
-                  style={{ ...inputStyle, marginTop: 3, fontSize: 14, fontWeight: 700 }}
-                />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 3 }}>
+                  {onEditIcon && <ActivityIconPicker value={activity.icon} onChange={onEditIcon} />}
+                  <input
+                    value={activity.title}
+                    onChange={(e) => onEditTitle(e.target.value)}
+                    placeholder="Título do roteiro"
+                    style={{ ...inputStyle, flex: 1, minWidth: 0, fontSize: 14, fontWeight: 700 }}
+                  />
+                </div>
               </div>
             </div>
 
@@ -488,7 +498,10 @@ export default function ItineraryCardItem({
                 </div>
               )}
               {activity.title && (
-                <div style={{ color: color.dark, ...type.itemTitle }}>{activity.title}</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: color.dark, ...type.itemTitle }}>
+                  {cardIcon && <cardIcon.Icon size={type.itemTitle.fontSize} color={color.dark} style={{ flex: 'none' }} />}
+                  <span style={{ minWidth: 0 }}>{activity.title}</span>
+                </div>
               )}
               {activity.subtitle && (
                 <div style={{ color: color.dark, ...type.paragraph, marginTop: 2 }}>

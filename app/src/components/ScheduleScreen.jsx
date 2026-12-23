@@ -30,7 +30,7 @@ import { FixedHeader, PullToRefreshIndicator, Skeleton, ItineraryAddButton, colo
 import { STAGGER_CONTAINER, STAGGER_ITEM } from '../design-system/motionPresets.js';
 import { useStaggerKey } from '../hooks/useActiveScreen.js';
 
-const EDITABLE_FIELDS = ['time', 'title', 'subtitle', 'placeId', 'attractionId', 'photo'];
+const EDITABLE_FIELDS = ['time', 'title', 'subtitle', 'placeId', 'attractionId', 'photo', 'icon'];
 
 function activityFields(act) {
   return {
@@ -43,6 +43,7 @@ function activityFields(act) {
     attractionId: act.attraction ? act.attraction.id : null,
     attraction: act.attraction || null,
     photo: act.photo || null,
+    icon: act.icon || null,
     // Fase 3: card 'itinerary' ganha subitens no draft, mas ainda não são
     // editáveis por aqui — preserva o que já veio da API intacto, sem
     // achatar/perder (seriam sobrescritos ao reabrir o modo edição senão).
@@ -298,7 +299,7 @@ export default function ScheduleScreen() {
 
   const handleAddActivity = (atIndex) => {
     const id = nextDraftId--;
-    const newActivity = { id, type: 'simple', time: '', title: '', subtitle: '', placeId: null, place: null, attractionId: null, attraction: null, photo: null };
+    const newActivity = { id, type: 'simple', time: '', title: '', subtitle: '', placeId: null, place: null, attractionId: null, attraction: null, photo: null, icon: null };
     setDraft((d) => {
       const activities = d.activities.slice();
       const insertAt = atIndex === undefined ? activities.length : atIndex;
@@ -310,7 +311,7 @@ export default function ScheduleScreen() {
   // Mesmo padrão de handleAddActivity, mas type:'itinerary' e items: [].
   const handleAddItineraryCard = (atIndex) => {
     const id = nextDraftId--;
-    const newCard = { id, type: 'itinerary', time: '', title: '', subtitle: '', placeId: null, place: null, attractionId: null, attraction: null, photo: null, items: [] };
+    const newCard = { id, type: 'itinerary', time: '', title: '', subtitle: '', placeId: null, place: null, attractionId: null, attraction: null, photo: null, icon: null, items: [] };
     setDraft((d) => {
       const activities = d.activities.slice();
       const insertAt = atIndex === undefined ? activities.length : atIndex;
@@ -336,7 +337,7 @@ export default function ScheduleScreen() {
 
   const handleAddSubItem = (cardId, atIndex) => {
     const id = nextDraftId--;
-    const newSubItem = { id, type: 'itinerary_item', time: '', title: '', subtitle: '', placeId: null, place: null, attractionId: null, attraction: null, photo: null };
+    const newSubItem = { id, type: 'itinerary_item', time: '', title: '', subtitle: '', placeId: null, place: null, attractionId: null, attraction: null, photo: null, icon: null };
     setDraft((d) => ({
       ...d,
       activities: d.activities.map((a) => {
@@ -448,6 +449,7 @@ export default function ScheduleScreen() {
             placeId: act.placeId,
             attractionId: act.attractionId,
             photo: act.photo,
+            icon: act.icon,
           });
         }
       }
@@ -467,6 +469,7 @@ export default function ScheduleScreen() {
             placeId: act.placeId,
             attractionId: act.attractionId,
             photo: act.photo,
+            icon: act.icon,
           });
           idMap[act.id] = created.id;
         }
@@ -748,6 +751,7 @@ export default function ScheduleScreen() {
                       onSelectAttraction={() => setAttractionSelectorFor(act.id)}
                       onUnlinkAttraction={() => handleUnlinkAttraction(act.id)}
                       onEditPhoto={(photo) => patchDraftActivity(act.id, { photo })}
+                      onEditIcon={(icon) => patchDraftActivity(act.id, { icon })}
                       onDelete={() => handleDelete(act.id)}
                       onMoveToDay={act.id > 0 ? () => setMovingActivity(act) : undefined}
                       onDuplicate={() => handleDuplicate(act.id)}
@@ -790,6 +794,7 @@ export default function ScheduleScreen() {
                   onSelectAttraction={() => setAttractionSelectorFor(act.id)}
                   onUnlinkAttraction={() => handleUnlinkAttraction(act.id)}
                   onEditPhoto={(photo) => patchDraftActivity(act.id, { photo })}
+                      onEditIcon={(icon) => patchDraftActivity(act.id, { icon })}
                   onDelete={() => handleDelete(act.id)}
                   onMoveUp={() => handleMove(i, -1)}
                   onMoveDown={() => handleMove(i, 1)}

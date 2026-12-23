@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS activities (
   place_id TEXT REFERENCES places(id) ON DELETE SET NULL,  -- vínculo opcional a um lugar do catálogo
   attraction_id INTEGER REFERENCES attractions(id) ON DELETE SET NULL,  -- vínculo opcional a uma atração (mutuamente exclusivo com place_id — nunca os dois ao mesmo tempo, aplicado pela API)
   photo TEXT,                        -- imagem própria do item (URL do Blob); tem prioridade sobre a foto do lugar/atração vinculado
+  icon TEXT,                         -- chave do ícone ao lado do título (src/data/activityIcons.js), opcional
   sort_order INTEGER NOT NULL,
   -- 'simple' = atividade normal (comportamento de sempre, sem mudança).
   -- 'itinerary' = card "Roteiro": mini-roteiro dentro do dia, com horário e

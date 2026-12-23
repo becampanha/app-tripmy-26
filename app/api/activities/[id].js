@@ -7,7 +7,7 @@ export default async function handler(req, res) {
   const { id } = req.query;
 
   if (req.method === 'PUT') {
-    const { time, title, subtitle, address, placeId, attractionId, photo, dayId, sortOrder, parentActivityId } = req.body || {};
+    const { time, title, subtitle, address, placeId, attractionId, photo, icon, dayId, sortOrder, parentActivityId } = req.body || {};
 
     const fields = [];
     const values = [];
@@ -33,6 +33,8 @@ export default async function handler(req, res) {
     // photo: imagem própria do item (URL); null remove. Tem prioridade sobre a
     // foto do lugar/atração na exibição, mas não mexe no vínculo.
     if (photo !== undefined) { fields.push(`photo = $${i++}`); values.push(photo || null); }
+    // icon: chave do ícone ao lado do título (ver src/data/activityIcons.js); null remove.
+    if (icon !== undefined) { fields.push(`icon = $${i++}`); values.push(icon || null); }
     // dayId: usado ao mover uma atividade de um dia pra outro (ver
     // ScheduleScreen.jsx, handleMoveToDay) — sortOrder junto pra já cair no
     // fim da lista do dia de destino, sem precisar de um reorder separado.

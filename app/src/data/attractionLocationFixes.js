@@ -36,6 +36,10 @@ export const ATTRACTION_LOCATION_FIXES = {
   'Behind the Seeds, tour pelas estufas': fix([28.374245, -81.552301]),
   // Hollywood Studios
   'Fantasmic!': fix([28.360712, -81.558715]),
+  'Droid Depot (monte seu robô)': fix([28.354442, -81.562181]),
+  "Dok-Ondar's Den of Antiquities": fix([28.354304, -81.561915]),
+  "Savi's Workshop (monte seu sabre de luz)": fix([28.354412, -81.561982]),
+  'The Magic of Disney Animation': fix([28.357871, -81.56106]),
   // Animal Kingdom
   'Tree of Life Awakenings (noturno)': fix([28.357994, -81.590597], 'Tree of Life'),
   'Tree of Life Awakenings': fix([28.357994, -81.590597], 'Tree of Life'),

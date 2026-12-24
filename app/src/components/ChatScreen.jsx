@@ -345,9 +345,14 @@ export default function ChatScreen() {
       </div>
 
       <FloatingBar padding="6px 6px 6px 18px" style={{ gap: 8 }}>
-        <input
+        {/* textarea de uma linha, não input: o iOS trata input solto como campo
+            de formulário e oferece preenchimento automático acima do teclado. */}
+        <textarea
+          rows={1}
+          wrap="off"
+          autoComplete="off"
           value={input}
-          onChange={(e) => setInput(e.target.value)}
+          onChange={(e) => setInput(e.target.value.replace(/[\r\n]+/g, ' '))}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
               e.preventDefault();
@@ -361,6 +366,12 @@ export default function ChatScreen() {
             flex: 1,
             minWidth: 0,
             height: 44,
+            boxSizing: 'border-box',
+            padding: '11px 0',
+            lineHeight: '22px',
+            resize: 'none',
+            overflow: 'hidden',
+            whiteSpace: 'pre',
             border: 'none',
             outline: 'none',
             background: 'transparent',

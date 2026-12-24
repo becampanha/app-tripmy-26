@@ -5,12 +5,15 @@ import PlaceCard from './PlaceCard.jsx';
 import { useAttractionsData } from '../hooks/useAttractionsData.js';
 import { fetchPlaces } from '../api/itineraryApi.js';
 import { color, radius } from '../design-system/index.js';
+import { findMentions } from '../utils/chatMentions.js';
 
 // Conteúdo de uma resposta do assistente: um mini renderizador de markdown
 // (negrito, itálico, links, listas, parágrafos) + cards de atrações e lugares.
 // O modelo escreve o card como um código sozinho numa linha — [[atracao:12]]
 // ou [[lugar:5]] (ver as instruções em api/_chat.js) — e aqui o código vira o
 // mesmo card das telas de Atrações e Lugares, que abre o detalhe ao tocar.
+// Lugar ou atração citado só pelo nome também ganha card, no fim da resposta
+// (ver utils/chatMentions.js).
 
 // O id de atração é numérico, mas o de lugar é texto (place_id do Google, ex:
 // "ChIJT1L41zt_3YgRnmUJq_t_FCE", ou "xlsx-<slug>") — por isso não é só \d+.
@@ -166,8 +169,7 @@ function loadPlaces() {
   return placesPromise;
 }
 
-function PlaceChatCard({ id }) {
-  const navigate = useNavigate();
+function usePlaces() {
   const [places, setPlaces] = useState(null);
 
   useEffect(() => {
@@ -178,6 +180,13 @@ function PlaceChatCard({ id }) {
     };
   }, []);
 
+  return places;
+}
+
+function PlaceChatCard({ id }) {
+  const navigate = useNavigate();
+  const places = usePlaces();
+
   if (!places) return <CardSkeleton />;
   const place = places.find((p) => String(p.id) === String(id));
   if (!place) return null;
@@ -186,6 +195,24 @@ function PlaceChatCard({ id }) {
       <PlaceCard place={place} onAction={() => navigate(`/lugares/${place.id}`)} style={{ height: CARD_HEIGHT, marginBottom: 0 }} />
     </CardShell>
   );
+}
+
+// Cards dos itens citados pelo nome que ainda não têm card, até o teto.
+function useMentionCards(text, blocks) {
+  const places = usePlaces();
+  const { parks } = useAttractionsData();
+  const catalog = [
+    ...(places || []).map((p) => ({ kind: 'lugar', id: String(p.id), name: p.name, isPark: p.category === 'Parque' })),
+    ...parks.flatMap((park) => (park.areas || []).flatMap((area) => (area.attractions || []).map((a) => ({ kind: 'atracao', id: String(a.id), name: a.name })))),
+  ];
+  const shown = blocks.filter((b) => b.type === 'card');
+  const isShown = (item) => shown.some((c) => c.kind === item.kind && c.id === item.id);
+  const shownNames = new Set(catalog.filter(isShown).map((item) => item.name));
+  return findMentions(text, catalog)
+    .filter((item) => !isShown(item) && !shownNames.has(item.name))
+    .filter((item, i, all) => all.findIndex((o) => o.name === item.name) === i)
+    .slice(0, Math.max(0, MAX_CARDS - shown.length))
+    .map(({ kind, id }) => ({ type: 'card', kind, id }));
 }
 
 // ---- Texto -----------------------------------------------------------------
@@ -230,8 +257,9 @@ function TextBlocks({ blocks }) {
 // de texto a que pertencem.
 export default function ChatMessageContent({ text, Bubble }) {
   const blocks = parseMessage(text);
+  const mentions = useMentionCards(text, blocks);
   const groups = [];
-  for (const block of blocks) {
+  for (const block of [...blocks, ...mentions]) {
     const group = groups[groups.length - 1];
     if (block.type === 'card') groups.push({ card: block });
     else if (group && !group.card) group.blocks.push(block);

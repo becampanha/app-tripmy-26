@@ -432,3 +432,10 @@ Tudo commitado e publicado em produção (última publicação: ícone no títul
 - **Bug do horário em subitens (corrigido)**: `handleSave` não mandava `time` no update/create de subitem (apagar o horário não salvava) e o POST forçava vazio. Em 24/12 os horários dos subitens dos cards de parque foram apagados a pedido (o usuário quer só o horário do card); cópia em `db/backup-horarios-2026-12-24.json`. Não preencher horário em subitem de parque.
 - **Pinos do mapa de parque** (`data/attractionLocationFixes.js`): apelidos e posições fixas para o que o themeparks.wiki não acha pelo nome.
 - **Endereços dos 4 parques da Disney**: tinham só cidade e CEP (distância automática errada); ganharam rua em 24/12. A chave de cache de `useDistance` passou a incluir as coordenadas.
+
+## 47. Hollywood Studios (06/01): lojas, área de animação, show da Frozen e roteiro do dia
+
+- **Atrações novas** (`db/add-hollywood-extras.cjs`, idempotente; não canalizar a saída para `head`, o EPIPE derruba o script): Droid Depot, Dok-Ondar's, Savi's Workshop (só em Atrações, fora do roteiro a pedido), The Magic of Disney Animation (aberta em 14/09/2026) e o Frozen Sing-Along. Posições em `data/attractionLocationFixes.js`: atração nova que o themeparks.wiki não casa pelo nome precisa entrar ali e publicar para ter pino.
+- **Roteiro 06/01** (só banco): Early Entry ficou só com Slinky Dog Dash e Rise of the Resistance (o usuário quer essas duas como prioridade e não pretende ir na Rock 'n' Roller Coaster nem na Torre do Terror). "Comer funnel cake no Epic Eats" (restaurante dentro do Hollywood Studios, não é o Epcot). O usuário está reorganizando o resto manualmente: não reordenar sem pedido. Cópia do estado anterior em `db/backup-hollywood-2026-12-24.json`.
+- **Lembretes da véspera de parque**: os 8 cards "Não esquecer que amanhã é dia de parque!" ganharam o ícone `alerta`.
+- **Salvamento lento do roteiro**: causa levantada (gravações em fila, reordenação de todos os itens do dia e releitura completa); o usuário decidiu não mexer.

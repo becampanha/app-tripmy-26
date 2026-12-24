@@ -11,6 +11,7 @@ const sql = neon(get('DATABASE_URL'));
 // [nome, área, tipo, restrição, placeId, índice da foto]
 const AREA = "STAR WARS: GALAXY'S EDGE";
 const ITEMS = [
+  ['For the First Time in Forever: A Frozen Sing-Along Celebration', 'ECHO LAKE', 'Show', 'Sem restrições', 'ChIJSzaIh_1-3YgRc0CPNzOltxY', 2],
   ['The Magic of Disney Animation', 'ANIMATION COURTYARD', 'Extra · Área de animação', 'Sem restrições', 'ChIJ20OjGgJ_3YgRU8ekQE0q5XQ', 1],
   ['Droid Depot (monte seu robô)', AREA, 'Extra · Oficina paga', 'Pago à parte', 'ChIJkdPtzxR_3YgRTbtXRNi7IEg', 1],
   ["Dok-Ondar's Den of Antiquities", AREA, 'Extra · Loja', 'Sem restrições', 'ChIJ6yccCn1_3YgRav4khLocgWk', 1],

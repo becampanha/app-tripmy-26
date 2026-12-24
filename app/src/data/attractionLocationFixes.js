@@ -40,6 +40,7 @@ export const ATTRACTION_LOCATION_FIXES = {
   "Dok-Ondar's Den of Antiquities": fix([28.354304, -81.561915]),
   "Savi's Workshop (monte seu sabre de luz)": fix([28.354412, -81.561982]),
   'The Magic of Disney Animation': fix([28.357871, -81.56106]),
+  'For the First Time in Forever: A Frozen Sing-Along Celebration': fix([28.356824, -81.559694]),
   // Animal Kingdom
   'Tree of Life Awakenings (noturno)': fix([28.357994, -81.590597], 'Tree of Life'),
   'Tree of Life Awakenings': fix([28.357994, -81.590597], 'Tree of Life'),

@@ -23,9 +23,11 @@ function cacheSet(key, value) {
 // Calcula distância (km) e tempo de carro (min) entre dois lugares, a partir
 // das coordenadas já resolvidas de cada um (ver useGeocode). Retorna null
 // enquanto carrega ou se algum dos dois lugares não tiver coordenadas ainda.
-function readCachedDistance(originId, destId) {
-  if (!originId || !destId) return null;
-  const cached = cacheGet(`distance:${originId}:${destId}`);
+const distanceKey = (originId, o, destId, d) => `distance:${originId}:${destId}:${o.lat},${o.lng}:${d.lat},${d.lng}`;
+
+function readCachedDistance(originId, originCoords, destId, destCoords) {
+  if (!originId || !destId || !originCoords || !destCoords) return null;
+  const cached = cacheGet(distanceKey(originId, originCoords, destId, destCoords));
   if (cached && typeof cached.distanceKm === 'number' && typeof cached.durationMin === 'number') return cached;
   return null;
 }
@@ -35,7 +37,7 @@ export function useDistance(originId, originCoords, destId, destCoords) {
   // pintura — sem isso, DistanceBetween simplesmente não renderizava nada
   // (return null) por um instante em toda montagem, mesmo com a distância
   // já calculada de uma visita anterior (cache é permanente, sem TTL).
-  const [result, setResult] = useState(() => readCachedDistance(originId, destId));
+  const [result, setResult] = useState(() => readCachedDistance(originId, originCoords, destId, destCoords));
 
   useEffect(() => {
     if (!originId || !destId || !originCoords || !destCoords) {
@@ -43,7 +45,8 @@ export function useDistance(originId, originCoords, destId, destCoords) {
       return;
     }
 
-    const cacheKey = `distance:${originId}:${destId}`;
+    // Com as coordenadas na chave, corrigir o endereço de um lugar refaz a conta.
+    const cacheKey = distanceKey(originId, originCoords, destId, destCoords);
     const cached = cacheGet(cacheKey);
     // Ignora cache malformado (ex: salvo antes de uma correção de bug —
     // como o caso de origem = destino que antes gerava distanceKm: null).

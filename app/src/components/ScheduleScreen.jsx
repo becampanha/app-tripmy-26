@@ -503,6 +503,7 @@ export default function ScheduleScreen() {
           const changed = EDITABLE_FIELDS.some((f) => sub[f] !== originalSub[f]);
           if (changed) {
             await updateActivity(sub.id, {
+              time: sub.time,
               title: sub.title,
               subtitle: sub.subtitle,
               placeId: sub.placeId,
@@ -520,6 +521,7 @@ export default function ScheduleScreen() {
               dayId: draft.dayId,
               type: 'itinerary_item',
               parentActivityId: cardRealId,
+              time: sub.time,
               title: sub.title,
               subtitle: sub.subtitle,
               placeId: sub.placeId,

@@ -86,6 +86,11 @@ export default function ParkMap({ parks, selectedPark, onSelectPark, onClose, ge
     ? allAttractions
         .map((attraction) => ({ attraction, coords: getLocation(attraction.name) }))
         .filter((p) => p.coords)
+        // Pinos no mesmo ponto (mesmo prédio) se esconderiam: abre em leque.
+        .map((pin, i, list) => {
+          const before = list.slice(0, i).filter((o) => Math.abs(o.coords.lat - pin.coords.lat) < 0.00006 && Math.abs(o.coords.lng - pin.coords.lng) < 0.00012).length;
+          return before ? { ...pin, coords: { lat: pin.coords.lat - before * 0.00012, lng: pin.coords.lng } } : pin;
+        })
     : [];
   const pins = onlyItinerary ? allPins.filter((p) => p.attraction.required) : allPins;
 

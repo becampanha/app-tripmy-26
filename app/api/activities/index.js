@@ -34,8 +34,7 @@ export default async function handler(req, res) {
 
     const activityType = type === 'itinerary' || type === 'itinerary_item' ? type : 'simple';
     // Um card 'itinerary' nunca tem pai (sem aninhamento de 2 níveis); um
-    // subitem SEMPRE precisa de pai. Horário não existe pra subitem — a
-    // ordem entre irmãos (sort_order) é o único "quando" que importa.
+    // subitem SEMPRE precisa de pai.
     if (activityType === 'itinerary' && parentActivityId) {
       return res.status(400).json({ error: 'Um card de roteiro não pode ter parentActivityId' });
     }
@@ -59,7 +58,7 @@ export default async function handler(req, res) {
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
       [
         dayId,
-        activityType === 'itinerary_item' ? '' : (time || ''),
+        time || '',
         title || '',
         subtitle || '',
         address || null,

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fetchAttractionLocations } from '../api/itineraryApi.js';
+import { ATTRACTION_LOCATION_FIXES } from '../data/attractionLocationFixes.js';
 
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24h — layout do parque não muda de um dia pro outro
 
@@ -67,9 +68,16 @@ export function useAttractionLocations(parkId) {
     };
   }, [parkId]);
 
+  // Nome igual ao da API; senão um apelido; senão a posição fixa (ver
+  // data/attractionLocationFixes.js).
   function getLocation(attractionName) {
     if (!byName) return null;
-    return byName[normalizeName(attractionName)] || null;
+    const fix = ATTRACTION_LOCATION_FIXES[attractionName];
+    for (const name of [attractionName, ...(fix?.aliases || [])]) {
+      const found = byName[normalizeName(name)];
+      if (found) return found;
+    }
+    return fix?.at || null;
   }
 
   return { getLocation, loading, ready: byName !== null };

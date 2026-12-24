@@ -426,3 +426,4 @@ Tudo commitado e publicado em produção (última publicação: ícone no títul
 - **Push agendado** (`api/_digest.js`, via `GET /api/itinerary?action=morningPush|departurePush`, protegido por `CRON_SECRET`, só em Production): bom-dia diário com o resumo do roteiro (25/12/2026 a 11/01/2027, cron `0 11 * * *` = 6h de Orlando) e aviso único da largada (24/12, 19h de Brasília). No plano Hobby o cron pode disparar em qualquer minuto da hora marcada.
 - **Mini cards por nome** (`src/utils/chatMentions.js`): lugar/atração citado na resposta do assistente ganha card mesmo sem o código `[[...]]`; teto de 3, parques por último, redes com várias unidades ficam de fora.
 - **Campo do chat**: `textarea` de uma linha no lugar do `input`, pra evitar o preenchimento automático do iOS. Falta confirmar no iPhone.
+- **Ícones de comida no título** (`data/foodIcons.jsx`, desenhados à mão): hambúrguer, batata, refrigerante, pizza e sorvete, mais o donut do `@solar-icons`.

@@ -20,6 +20,8 @@ import { MedicalKitIcon } from '@solar-icons/react/bold/medical-kit';
 import { MoonSleepIcon } from '@solar-icons/react/bold/moon-sleep';
 import { AlarmPlayIcon } from '@solar-icons/react/bold/alarm-play';
 import { DangerCircleIcon } from '@solar-icons/react/bold/danger-circle';
+import { DonutIcon } from '@solar-icons/react/bold/donut';
+import { BurgerIcon, FriesIcon, SodaIcon, PizzaIcon, IceCreamIcon } from './foodIcons.jsx';
 
 // Ícones que podem ser vinculados ao título de um item do Roteiro
 // (activities.icon guarda a `key`). A ordem é a da grade do seletor; os 3
@@ -30,6 +32,12 @@ export const ACTIVITY_ICONS = [
   { key: 'onibus', label: 'Ônibus', Icon: BusIcon },
   { key: 'cafe', label: 'Café', Icon: CupHotIcon },
   { key: 'refeicao', label: 'Refeição', Icon: ChefHatIcon },
+  { key: 'hamburguer', label: 'Hambúrguer', Icon: BurgerIcon },
+  { key: 'batata', label: 'Batata frita', Icon: FriesIcon },
+  { key: 'refrigerante', label: 'Refrigerante', Icon: SodaIcon },
+  { key: 'pizza', label: 'Pizza', Icon: PizzaIcon },
+  { key: 'sorvete', label: 'Sorvete', Icon: IceCreamIcon },
+  { key: 'donut', label: 'Donut', Icon: DonutIcon },
   { key: 'voo', label: 'Voo', Icon: Plane2Icon },
   { key: 'carro', label: 'Carro', Icon: CarIcon },
   { key: 'hotel', label: 'Hotel', Icon: BedIcon },

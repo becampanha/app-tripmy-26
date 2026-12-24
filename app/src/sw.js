@@ -9,6 +9,12 @@ import { CacheableResponsePlugin } from 'workbox-cacheable-response';
 // generateSW anterior) só pra poder ouvir o evento 'push' abaixo; o resto
 // do comportamento de cache é o mesmo de antes, só reescrito nos termos do
 // Workbox em vez da config declarativa do vite-plugin-pwa.
+// A versão nova assume assim que termina de instalar, sem esperar o app ser
+// fechado (no iPhone ele quase nunca é). Com registerType 'autoUpdate', a página
+// aberta recarrega sozinha quando isso acontece — inclusive as que ainda rodam
+// o código antigo.
+self.addEventListener('install', () => self.skipWaiting());
+
 precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
 

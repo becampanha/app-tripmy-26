@@ -427,3 +427,5 @@ Tudo commitado e publicado em produção (última publicação: ícone no títul
 - **Mini cards por nome** (`src/utils/chatMentions.js`): lugar/atração citado na resposta do assistente ganha card mesmo sem o código `[[...]]`; teto de 3, parques por último, redes com várias unidades ficam de fora.
 - **Campo do chat**: `textarea` de uma linha no lugar do `input`, pra evitar o preenchimento automático do iOS. Falta confirmar no iPhone.
 - **Ícones de comida no título** (`data/foodIcons.jsx`, desenhados à mão): hambúrguer, batata, refrigerante, pizza e sorvete, mais o donut do `@solar-icons`.
+- **Atualização forçada** (`sw.js`): `skipWaiting` no `install`; com `registerType: 'autoUpdate'` a página aberta recarrega sozinha, inclusive as em versão antiga. O banner de atualização (`UpdateBanner`) deixou de ser acionado.
+- **Encerramento dos parques**: card "Encerramento do parque" (ícone `encerramento` = `exit`) após o card das atrações nos 7 dias com parque definido; horários do themeparks.wiki consultados em 24/12. Extras do Epcot em `db/add-epcot-extras.cjs`.

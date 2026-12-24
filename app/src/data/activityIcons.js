@@ -20,6 +20,7 @@ import { MedicalKitIcon } from '@solar-icons/react/bold/medical-kit';
 import { MoonSleepIcon } from '@solar-icons/react/bold/moon-sleep';
 import { AlarmPlayIcon } from '@solar-icons/react/bold/alarm-play';
 import { DangerCircleIcon } from '@solar-icons/react/bold/danger-circle';
+import { ExitIcon } from '@solar-icons/react/bold/exit';
 import { DonutIcon } from '@solar-icons/react/bold/donut';
 import { BurgerIcon, FriesIcon, SodaIcon, PizzaIcon, IceCreamIcon } from './foodIcons.jsx';
 
@@ -55,6 +56,7 @@ export const ACTIVITY_ICONS = [
   { key: 'predio', label: 'Prédio', Icon: BuildingsIcon },
   { key: 'saude', label: 'Saúde', Icon: MedicalKitIcon },
   { key: 'alarme', label: 'Alarme', Icon: AlarmPlayIcon },
+  { key: 'encerramento', label: 'Encerramento', Icon: ExitIcon },
   { key: 'alerta', label: 'Alerta', Icon: DangerCircleIcon },
 ];
 
